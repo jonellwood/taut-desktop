@@ -1,7 +1,7 @@
 {
   "name": "taut-desktop",
   "private": true,
-  "version": "1.4.4-alpha.4",
+  "version": "1.4.4-alpha.5",
   "type": "module",
   "scripts": {
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
@@ -16,6 +16,7 @@
     "@tauri-apps/api": "^2.0.0",
     "@tauri-apps/plugin-opener": "^2.0.0",
     "lucide-svelte": "^0.468.0",
+    "pdfjs-dist": "6.5.438",
     "svelte": "^5.0.0"
   },
   "devDependencies": {

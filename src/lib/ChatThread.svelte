@@ -1,12 +1,13 @@
 <script lang="ts">
+ import FilePdfButton from './FilePdfButton.svelte';
  import {X,Files,Image,MessagesSquare} from 'lucide-svelte';
  import FormattingToolbar from './FormattingToolbar.svelte';
  import {continueList} from './continue-list';
  import MessageBody from './MessageBody.svelte';
  import MessageReactions from './MessageReactions.svelte';
  import type {Message} from './types';
- let {formatted=false,onFormat,replyText,sendError,uncertain,disabled,onText,onSend,onAcknowledge,onRefresh,root,replies,loading,error,chatName,group=false,onClose,onRetry,onOpenFile,onViewImage,onViewConversation}:
- {formatted?:boolean;onFormat:(value:boolean)=>void;replyText:string;sendError:string;uncertain:boolean;disabled:boolean;onText:(text:string)=>void;onSend:()=>void;onAcknowledge:()=>void;onRefresh:()=>void;root?:Message|null;replies:Message[];loading:boolean;error:string;chatName:string;group?:boolean;onClose:()=>void;onRetry:()=>void;onOpenFile:(url:string)=>void;onViewImage:(messageId:string,contentId:string)=>void;onViewConversation:(messageId:string)=>void}=$props();
+ let {ownId,chatId,formatted=false,onFormat,replyText,sendError,uncertain,disabled,onText,onSend,onAcknowledge,onRefresh,root,replies,loading,error,chatName,group=false,onClose,onRetry,onOpenFile,onViewImage,onViewConversation}:
+ {ownId:string;chatId:string;formatted?:boolean;onFormat:(value:boolean)=>void;replyText:string;sendError:string;uncertain:boolean;disabled:boolean;onText:(text:string)=>void;onSend:()=>void;onAcknowledge:()=>void;onRefresh:()=>void;root?:Message|null;replies:Message[];loading:boolean;error:string;chatName:string;group?:boolean;onClose:()=>void;onRetry:()=>void;onOpenFile:(url:string)=>void;onViewImage:(messageId:string,contentId:string)=>void;onViewConversation:(messageId:string)=>void}=$props();
  let replyInput=$state<HTMLTextAreaElement>();
  function author(message:Message){return message.sender==='me'?'You':message.senderName||(group?'Participant unavailable':chatName);}
  function time(message:Message){const value=new Date(message.createdDateTime??'');return Number.isNaN(value.getTime())?message.time:value.toLocaleString(undefined,{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});}
@@ -22,7 +23,7 @@
     <div class="thread-message-meta"><strong>{author(root)}</strong><time datetime={root.createdDateTime}>{time(root)}</time></div>
     <div class="thread-body"><MessageBody body={root.body} fallback={root.text} deleted={!!root.deleted}/></div>
     {#if !root.deleted}
-     {#each root.attachments??[] as file}<button class="thread-file" onclick={()=>onOpenFile(file.url)}><Files size={15}/>{file.name}</button>{/each}
+     {#each root.attachments??[] as file}<button class="thread-file" onclick={()=>onOpenFile(file.url)}><Files size={15}/>{file.name}</button>{#if /\.pdf$/i.test(file.name)}<FilePdfButton {ownId} {chatId} messageId={root!.id} reference={file.id} name={file.name}/>{/if}{/each}
      {#each root.images??[] as image}<button class="thread-file" onclick={()=>onViewImage(root!.id,image.id)}><Image size={15}/>View original image</button>{/each}
      {#if root.reactions?.length}<MessageReactions groups={root.reactions}/>{/if}
     {/if}
@@ -34,7 +35,7 @@
    <button class="thread-file" type="button" onclick={()=>onViewConversation(reply.id)}>View in conversation ↗</button>
    <div class="thread-body"><MessageBody body={reply.body} fallback={reply.text} deleted={!!reply.deleted}/></div>
    {#if !reply.deleted}
-    {#each reply.attachments??[] as file}<button class="thread-file" onclick={()=>onOpenFile(file.url)}><Files size={15}/>{file.name}</button>{/each}
+    {#each reply.attachments??[] as file}<button class="thread-file" onclick={()=>onOpenFile(file.url)}><Files size={15}/>{file.name}</button>{#if /\.pdf$/i.test(file.name)}<FilePdfButton {ownId} {chatId} messageId={reply!.id} reference={file.id} name={file.name}/>{/if}{/each}
     {#each reply.images??[] as image}<button class="thread-file" onclick={()=>onViewImage(reply.id,image.id)}><Image size={15}/>View reply image</button>{/each}
     {#if reply.reactions?.length}<MessageReactions groups={reply.reactions}/>{/if}
    {/if}

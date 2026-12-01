@@ -8,10 +8,10 @@ test('attachments still open through the mocked opener and reject unsafe domains
   ];
   graph.messages['chat-alex'] = [files];
   await signIn(page);
-  await page.getByRole('button', { name: 'Planning.pdf' }).click();
+  await page.getByRole('button', { name: 'Planning.pdf', exact: true }).click();
   await expect.poll(() => graph.calls.filter(c => c.command === 'plugin:opener|open_url').length).toBe(1);
   expect(graph.calls.find(c => c.command === 'plugin:opener|open_url')?.args.url).toBe(files.attachments[0].contentUrl);
-  await page.getByRole('button', { name: 'Untrusted.pdf' }).click();
+  await page.getByRole('button', { name: 'Untrusted.pdf', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('cannot safely open');
   expect(graph.calls.filter(c => c.command === 'plugin:opener|open_url')).toHaveLength(1);
   expect(graph.writes).toEqual([]);

@@ -138,11 +138,11 @@ test('tiny attachment previews retain their intrinsic size',async({page,graph})=
 });
 
 test('unsupported documents offer Save without a misleading Preview in either view',async({page,graph})=>{
- graph.mailFiles=[{id:'pdf',name:'menu.pdf',contentType:'application/pdf',size:147000}];
+ graph.mailFiles=[{id:'doc',name:'menu.docx',contentType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',size:147000}];
  await signIn(page);await openMail(page);await mailRow(page).click();
- await expect(page.locator('.mail-thread').getByRole('button',{name:'Save menu.pdf'})).toBeVisible();
+ await expect(page.locator('.mail-thread').getByRole('button',{name:'Save menu.docx'})).toBeVisible();
  await expect(page.locator('.mail-thread').getByRole('button',{name:'Preview',exact:true})).toHaveCount(0);
- await expect(page.getByRole('complementary',{name:'Mail conversation details'}).getByText('menu.pdf',{exact:true})).toBeVisible();
+ await expect(page.getByRole('complementary',{name:'Mail conversation details'}).getByText('menu.docx',{exact:true})).toBeVisible();
  await expect(page.getByRole('complementary',{name:'Mail conversation details'}).getByRole('button',{name:'Preview',exact:true})).toHaveCount(0);
  expect(graph.calls.filter(c=>c.command==='mail_attachment')).toHaveLength(0);expect(graph.writes).toEqual([]);
 });

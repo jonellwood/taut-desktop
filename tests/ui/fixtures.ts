@@ -1,3 +1,5 @@
+import {readFileSync} from 'node:fs';
+export const releaseVersion:string=JSON.parse(readFileSync(new URL('../../package.json',import.meta.url),'utf8')).version;
 import {formatDraft} from '../../src/lib/compose-format';
 import { test as base, expect, type Page } from '@playwright/test';
 
@@ -24,6 +26,7 @@ export function message(id: string, content: string, sender = alex.id): MockMess
 
 type Call = { command: string; args: Record<string, any> };
 export class MockGraph {
+  pdfBase64="";pdfError="";pdfGate?:Promise<void>;
   calls: Call[] = [];
   chatNext?:string;
   chatPages:Record<string,{value:TestChat[];'@odata.nextLink'?:string}>={};
@@ -168,6 +171,7 @@ export class MockGraph {
       case 'files_upload': {this.filesUploadStatus='uploading';await this.filesUploadGate;if(this.filesUploadError){this.filesUploadStatus='unconfirmed';throw Error(this.filesUploadError);}const result=this.filesUploadResults.shift()??this.filesUploadResult;this.filesUploadStatus=result.status==='complete'?'complete':'unconfirmed';return result;}
       case 'files_page': if(this.filesError)throw Error(this.filesError);return {value:args.query.next?this.fileNextRows:this.fileRows,next:args.query.next?null:this.filesNext,driveName:'My OneDrive'};
       case 'files_open': if(this.filesActionError)throw Error(this.filesActionError);return null;
+      case 'file_pdf': await this.pdfGate;if(this.pdfError)throw Error(this.pdfError);return args.save?{saved:true}:{name:'Project notes.pdf',base64:this.pdfBase64};
       case 'files_download': if(this.filesActionError)throw Error(this.filesActionError);return this.filesDownloadResult;
       case 'calendar_group_sources':if(this.calendarGroupError)throw Error(this.calendarGroupError);return {value:this.calendarGroups};
       case 'calendar_person_source':if(this.calendarPersonError)throw Error(this.calendarPersonError);return {id:'person:'+args.userId,name:'Alex Example',kind:'person',isSharedWithMe:true,owner:{name:'Alex Example',address:'alex@example.com'}};
@@ -370,8 +374,9 @@ export class MockGraph {
   }
 }
 
-export const test = base.extend<{ graph: MockGraph }>({
-  graph: async ({ page, context }, use) => {
+export const test = base.extend<{ graph: MockGraph; showRelease:boolean }>({
+  showRelease:[false,{option:true}],
+  graph: async ({ page, context,showRelease }, use) => {
     const graph = new MockGraph();
     const external: string[] = [];
     const errors: string[] = [];
@@ -383,11 +388,13 @@ export const test = base.extend<{ graph: MockGraph }>({
       return route.abort('blockedbyclient');
     });
     await page.exposeFunction('__mockInvoke', (command: string, args: Call['args']) => graph.invoke(command, args));
-    await page.addInitScript(() => {
+    await page.addInitScript(({version,showRelease}) => {
+      if(window.top!==window)return;
+      if(!showRelease)localStorage.setItem('taut-whats-new-seen',version);
       Object.defineProperty(window, '__TAURI_INTERNALS__', {
         value: { invoke: (command: string, args: Record<string, unknown>) => (window as any).__mockInvoke(command, args) },
       });
-    });
+    },{version:releaseVersion,showRelease});
     const now = new Date('2026-01-01T00:00:00Z');
     await page.clock.install({ time: now });
     // Pause ahead of installation time so a slow browser cannot advance past it.

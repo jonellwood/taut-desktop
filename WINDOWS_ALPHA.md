@@ -1,6 +1,6 @@
 # Windows alpha readiness
 
-Target confirmed November 20, 2026: two Windows 11 ARM64 testers. macOS is second; Linux remains deferred. Current source candidate version: 1.4.4-alpha.2 (Workflow card preview follow-up; earlier download links below are alpha.1). This is an internal pilot, not a public release.
+Current release candidate: **1.4.4-alpha.5**, approved December 1, 2026, for Windows 11 x64 and ARM64 testers. Earlier candidate results below are historical. See RELEASE_NOTES_1.4.4-alpha.5.md for changes and permission requirements.
 
 ## Implemented for the candidate
 
@@ -15,7 +15,7 @@ Target confirmed November 20, 2026: two Windows 11 ARM64 testers. macOS is secon
 
 CI checks the Rust backend on macOS, Windows x64 and Windows ARM64. All automated Graph calls use mocks. Tests do not run interactive OAuth, write real credentials, send real messages or open save dialogs.
 
-The **Windows alpha candidate** workflow builds ARM64 on `windows-11-arm` targeting `aarch64-pc-windows-msvc`, and x64 on `windows-latest` targeting `x86_64-pc-windows-msvc`. Each job verifies the matching PE machine type and uploads a separately named artifact. It tests the backend, builds the UI and NSIS installer, verifies the application's PE machine type matches its architecture, and uploads the installer with SHA256SUMS.txt as a 14-day Actions artifact. No GitHub Release is published and no tester receives a message automatically. Artifacts inherit repository access: this repository is public, so these are internal candidates by intended audience, not an invitation-only download channel. Installer builds are manual only, after the user explicitly agrees to a release. Push triggers have been removed. Manual dispatch requires the release-approved checkbox; an unapproved dispatch skips the installer jobs. Ordinary CI still runs on pushes. GitHub requires the workflow on the default branch for its manual UI.
+The **Windows alpha candidate** workflow builds ARM64 on `windows-11-arm` targeting `aarch64-pc-windows-msvc`, and x64 on `windows-latest` targeting `x86_64-pc-windows-msvc`. Each job verifies the matching PE machine type and uploads a separately named artifact. It tests the backend, builds the UI and NSIS installer, verifies the application's PE machine type matches its architecture, and uploads the installer with SHA256SUMS.txt as a 14-day Actions artifact. No GitHub Release is published and no tester receives a message automatically. Artifacts inherit repository access: this repository is public, so these are internal candidates by intended audience, not an invitation-only download channel. Installer builds are manual only, after the user explicitly agrees to a release. Only explicitly pushed alpha release tags trigger installers; ordinary branch pushes do not. Manual dispatch requires the release-approved checkbox; an unapproved dispatch skips the installer jobs. Ordinary CI still runs on pushes. GitHub requires the workflow on the default branch for its manual UI.
 
 Tauri's NSIS setup program itself runs under x86 emulation; the installed TAUT application is native ARM64. The candidate is unsigned: signing/IT distribution approval remains a release decision. The WebView2 bootstrapper may require network access if the runtime is absent. Do not bypass organizational installation policies.
 

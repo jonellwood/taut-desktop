@@ -17,4 +17,23 @@ test('Teams discovery and explicit person addition preserve view-only behavior',
 });
 test('shared consent and Teams discovery errors leave primary usable',async({page,graph})=>{graph.calendarGroupError='Teams calendar list unavailable (HTTP 403).';graph.calendarPersonError='Reconnect after Calendars.Read.Shared consent to add a person’s calendar.';await open(page,graph);await expect(page.locator('.event')).toContainText('Project planning');await expect(page.locator('.calendar-picker')).toContainText('403');await page.getByText('Add a person’s calendar',{exact:true}).click();await page.getByLabel('Name or email',{exact:true}).fill('Alex');await page.getByRole('button',{name:'Find coworker'}).click();await page.getByRole('button',{name:'Add calendar · Alex Example'}).click();await expect(page.getByRole('alert')).toContainText('Calendars.Read.Shared');await expect(page.getByRole('switch',{name:'Show Alex Example in My view'})).toHaveCount(0);expect(graph.writes).toHaveLength(0);});
 
-test('failed Teams list refresh clears selected group content without hiding primary',async({page,graph})=>{const id='group:22222222-2222-2222-2222-222222222222';graph.calendarGroups=[{id,name:'IT Admin',kind:'group'}];graph.calendarSourceRows[id]=[{...graph.calendarEvents[0],subject:'Group details'}];await open(page,graph);await page.getByRole('switch',{name:'Show IT Admin in My view'}).check();await page.locator('.event').filter({hasText:'Group details'}).click();graph.calendarGroupError='Teams calendar list unavailable (HTTP 403).';graph.calendarSourceErrors[id]='Group access unavailable (HTTP 403).';await page.getByRole('button',{name:'Refresh list',exact:true}).click();await expect(page.locator('.event-details')).toHaveCount(0);await expect(page.locator('.event')).toHaveCount(1);await expect(page.getByRole('alert')).toContainText('403');expect(graph.writes).toHaveLength(0);});
+test('failed Teams list refresh clears selected group content without hiding primary',async({page,graph})=>{const id='group:22222222-2222-2222-2222-222222222222';graph.calendarGroups=[{id,name:'IT Admin',kind:'group'}];graph.calendarSourceRows[id]=[{...graph.calendarEvents[0],subject:'Group details'}];await open(page,graph);await page.getByRole('switch',{name:'Show IT Admin in My view'}).check();await page.locator('.event').filter({hasText:'Group details'}).click();graph.calendarGroupError='Teams calendar list unavailable (HTTP 403).';graph.calendarSourceErrors[id]='Group access unavailable (HTTP 403).';await page.getByRole('button',{name:'Refresh list',exact:true}).click();await expect(page.locator('.event-details')).toHaveCount(0);await expect(page.locator('.event')).toHaveCount(1);await expect(page.locator('.calendar-picker .access-status')).toContainText('Calendar access unavailable');await expect(page.locator('.agenda .source-error')).toHaveCount(0);expect(graph.writes).toHaveLength(0);});
+
+test('denied Team calendars keep errors in the picker and retry recovers events',async({page,graph},info)=>{
+ const id='group:22222222-2222-2222-2222-222222222222';
+ graph.calendarGroups=[{id,name:'On Call',kind:'group'}];graph.calendarSourceErrors[id]='Calendar events unavailable (HTTP 403). No availability is inferred from this error.';
+ await open(page,graph);const source=page.locator('.calendar-source').filter({has:page.getByRole('switch',{name:'Show On Call in My view'})});
+ await expect(source).toContainText('Team calendar · View only in TAUT');
+ await page.getByRole('switch',{name:'Show On Call in My view'}).check();
+ await expect(source.locator('.access-status')).toContainText('Calendar access unavailable');
+ await expect(page.locator('.agenda-scroll')).toContainText('1 Team calendar is unavailable');
+ await expect(page.locator('.agenda .source-error')).toHaveCount(0);await expect(page.locator('.event')).toContainText('Project planning');
+ await source.getByText('Details and retry',{exact:true}).click();await expect(source.locator('details')).toContainText('HTTP 403');
+ await page.screenshot({path:info.outputPath('team-calendar-access.png')});
+ await page.getByRole('button',{name:'Focus on On Call',exact:true}).click();await expect(page.locator('.event')).toHaveCount(0);await expect(page.getByText('A little breathing room.',{exact:true})).toHaveCount(0);
+ await source.getByText('Details and retry',{exact:true}).click();
+ delete graph.calendarSourceErrors[id];graph.calendarSourceRows[id]=[{...graph.calendarEvents[0],subject:'Team planning'}];
+ await source.getByRole('button',{name:'Retry On Call calendar',exact:true}).click();
+ await expect(page.locator('.event')).toContainText('Team planning');await expect(source.locator('.access-status')).toHaveCount(0);
+ await page.getByRole('button',{name:'Back to my view'}).click();await expect(page.locator('.event')).toHaveCount(2);expect(graph.writes).toHaveLength(0);
+});

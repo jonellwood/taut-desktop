@@ -1,7 +1,8 @@
 <script lang="ts">
+ import FilePdfButton from './FilePdfButton.svelte';
  import type { Message } from './types';
  import {collectSharedMedia} from './shared-media';
- let {messages,onImage,onFile,onLink}:{messages:Message[];onImage:(messageId:string,imageId:string)=>Promise<void>;onFile:(url:string)=>void;onLink:(url:string)=>void}=$props();
+ let {ownId,chatId,messages,onImage,onFile,onLink}:{ownId?:string;chatId?:string;messages:Message[];onImage:(messageId:string,imageId:string)=>Promise<void>;onFile:(url:string)=>void;onLink:(url:string)=>void}=$props();
  let media=$derived(collectSharedMedia(messages));
  let tab=$state<'images'|'files'|'links'>('images');
  let limit=$state(12);let busy=$state('');let error=$state('');
@@ -17,6 +18,7 @@
   <button class="shared-item" disabled={busy===item.key} onclick={()=>item.imageId?view(item.messageId,item.imageId,item.key):tab==='files'?onFile(item.url!):onLink(item.url!)} title={item.url??item.name}>
    <span>{busy===item.key?'Loading image…':item.name}</span><small>{item.time}</small>{#if item.url}<small>{new URL(item.url).hostname}</small>{/if}
   </button>
+ {#if tab==='files'&&ownId&&chatId&&/\.pdf$/i.test(item.name)}{@const file=messages.find(m=>m.id===item.messageId)?.attachments?.find(a=>a.url===item.url)}{#if file}<FilePdfButton {ownId} {chatId} messageId={item.messageId} reference={file.id} name={file.name}/>{/if}{/if}
  {:else}<p>No {tab} in loaded history.</p>{/each}
  </div>
  {#if items.length>limit}<button class="more-media" onclick={()=>limit+=12}>Show more {tab}</button>{/if}

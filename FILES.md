@@ -1,6 +1,6 @@
 # Files: OneDrive browsing and search
 
-Development milestone, November 24, 2026. Existing delegated Files.ReadWrite covers the implemented reads; no new Graph scopes are requested. Reviewed small-file uploads are now implemented in development.
+Development milestone, November 24, 2026. Existing delegated Files.ReadWrite covers own-drive operations. Chat PDF previews additionally request delegated Files.Read.All, approved by the user on December 1, to read files the signed-in user can already access. Reviewed small-file uploads are now implemented in development.
 
 ## Included
 
@@ -69,3 +69,13 @@ Reference: [Microsoft Graph named-recipient sharing](https://learn.microsoft.com
 ## Persistent selection details
 
 Files now uses a right-hand Selection details panel with selected names, type/size, single-item modified date, per-item deselection, Share, Delete and Clear. The selected-item list scrolls independently of both the actions and the main browser. The workspace details toggle hides/shows it; choosing another item opens it. Loading another page preserves existing selection; refresh/navigation clears selection, and filtering removes hidden selections. In narrow windows the panel becomes a compact lower section. Existing review/send/delete operations are unchanged.
+
+## Embedded PDF previews (December 1)
+
+Explicit Preview in List/Icons and OneDrive search uses the same local PDF viewer as Mail. Original own-drive PDFs up to 10 MiB support page navigation, fit/zoom, extracted page text and Save original. Shortcuts retain browser opening. No eager file-content request. Native metadata validates MIME/size, Microsoft download destinations and every redirect; preauthenticated URLs stay in Rust and receive no OAuth header. Account identity is checked before/after loading and before saving. Saves use a flushed temporary file and replacement.
+
+Chat messages, quoted replies and Shared media also offer Preview for PDF filenames. Rust rereads the original chat message, matches its exact attachment reference, and resolves its Microsoft file URL through [Graph shared-item access](https://learn.microsoft.com/en-us/graph/api/shares-get). No sharing-link redemption header, invite, createLink, or permission changes are used. Delegated Files.Read.All is required for chat PDF previews; existing sessions must sign out and sign in again for consent. This adds shared-file read access, not shared-file write access (see the [permission reference](https://learn.microsoft.com/en-us/graph/permissions-reference#filesreadall)). Access failures remain visible with the original browser-opening route available. Save original revalidates/refetches the source rather than accepting frontend bytes. Unsupported/encrypted PDFs retain the original-file fallback.
+
+Preview overlays escape list containment, return keyboard focus and discard pending responses after navigation/account changes. Automated tests use mocked Graph/IPC only. Native Mac/Windows interaction with actual chat PDF links and Save dialogs remains a manual acceptance step.
+
+Direct Teams WebDAV file references also have a sender-drive path fallback when Graph's shared-link route refuses them. The returned file must match the original URL's origin and decoded path; forwarded files owned elsewhere retain the browser fallback if they cannot be resolved safely. Failures include safe HTTP status diagnostics. No permission expansion or sharing-link redemption is performed.

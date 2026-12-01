@@ -1,3 +1,4 @@
+mod pdf_file;
 mod files_share;
 mod files_delete;
 mod files_folder;
@@ -27,7 +28,6 @@ mod compose_format;
 mod auth;
 #[cfg(target_os="windows")]
 mod windows_vault;
-#[cfg(any(target_os="windows",test))]
 mod save_attachment;
 mod teams;
 mod channel_send;
@@ -52,7 +52,7 @@ use url::Url;
 
 const TENANT: &str = "5c747a22-76d4-498e-9d9a-75523aff7ceb";
 const CLIENT_ID: &str = "082aabde-4018-4e9e-8936-d2b74a34d9de";
-const SCOPES: &str = "openid profile offline_access User.Read Chat.Read ChatMessage.Send Chat.Create User.ReadBasic.All User.Read.All Files.ReadWrite ChatMember.ReadWrite Chat.ReadWrite Team.ReadBasic.All Channel.ReadBasic.All ChannelMessage.Read.All ChannelMessage.Send ChannelMember.Read.All Presence.Read.All Presence.ReadWrite TeamMember.Read.All TeamMember.ReadWriteNonOwnerRole.All ChannelMember.ReadWrite.All Mail.Read Mail.Send Mail.ReadWrite Calendars.Read Calendars.ReadWrite Calendars.Read.Shared Place.Read.All";
+const SCOPES: &str = "openid profile offline_access User.Read Chat.Read ChatMessage.Send Chat.Create User.ReadBasic.All User.Read.All Files.ReadWrite Files.Read.All ChatMember.ReadWrite Chat.ReadWrite Team.ReadBasic.All Channel.ReadBasic.All ChannelMessage.Read.All ChannelMessage.Send ChannelMember.Read.All Presence.Read.All Presence.ReadWrite TeamMember.Read.All TeamMember.ReadWriteNonOwnerRole.All ChannelMember.ReadWrite.All Mail.Read Mail.Send Mail.ReadWrite Calendars.Read Calendars.ReadWrite Calendars.Read.Shared Place.Read.All";
 
 #[derive(Default)]
 struct AuthState(std::sync::Arc<Mutex<auth::Session>>);
@@ -665,7 +665,7 @@ async fn files_upload(state:State<'_,AuthState>,uploads:State<'_,std::sync::Arc<
  }).await
 }
 
-fn files_permitted(state:&AuthState)->Result<bool,String>{let scopes=collaboration_scopes(state)?;Ok(["Files.Read","Files.ReadWrite"].iter().any(|s|scope_has(&scopes,s)))}
+fn files_permitted(state:&AuthState)->Result<bool,String>{let scopes=collaboration_scopes(state)?;Ok(["Files.Read","Files.ReadWrite","Files.Read.All"].iter().any(|s|scope_has(&scopes,s)))}
 fn files_request(state:&AuthState,path:&str)->Result<(u16,Value),String>{
  use std::io::Read;
  let client=Client::builder().timeout(Duration::from_secs(30)).redirect(reqwest::redirect::Policy::none()).build().map_err(|_|"OneDrive client unavailable")?;
@@ -676,6 +676,41 @@ fn files_request(state:&AuthState,path:&str)->Result<(u16,Value),String>{
 async fn files_page(state:State<'_,AuthState>,query:files::Query)->Result<Value,String>{let state=AuthState(state.0.clone());background_read(move||files::page(&query,files_permitted(&state)?,&mut|p|files_request(&state,p))).await}
 #[tauri::command]
 async fn files_open(app:tauri::AppHandle,state:State<'_,AuthState>,own_id:String,item_id:String)->Result<(),String>{let state=AuthState(state.0.clone());background_read(move||{let item=files::item(&item_id,files_permitted(&state)?,&mut|p|files_request(&state,p))?;let url=files::web_url(item["webUrl"].as_str().unwrap_or("")).ok_or("No supported OneDrive browser link is available")?;if deletion::own_id(&mut|m,p,b|graph_operation_request(&state,m,p,b))?!=own_id{return Err("Account changed. Reopen Files.".into());}app.opener().open_url(url,None::<&str>).map_err(|_|"OneDrive could not be opened".into())}).await}
+#[tauri::command]
+async fn file_pdf(state:State<'_,AuthState>,own_id:String,item_id:Option<String>,chat_id:Option<String>,message_id:Option<String>,reference:Option<String>,save:bool)->Result<Value,String>{let state=AuthState(state.0.clone());background_read(move||{
+ use std::io::Read;
+ let check=||->Result<(),String>{if deletion::own_id(&mut|m,p,b|graph_operation_request(&state,m,p,b))?!=own_id{return Err("Account changed. Reopen the PDF.".into());}Ok(())};check()?;
+ if !files_permitted(&state)?{return Err("PDF access requires your existing OneDrive permission. Sign in again.".into());}
+ let item=match (item_id,chat_id,message_id,reference){
+  (Some(id),None,None,None)=>files::item(&id,true,&mut|p|files_request(&state,p))?,
+  (None,Some(chat),Some(message),Some(reference))=>{
+   if !scope_has(&collaboration_scopes(&state)?,"Files.Read.All"){return Err("Chat PDF previews need shared-file read permission. Sign out of TAUT and sign in again to approve access.".into());}
+   pdf_file::chat_item(&chat,&message,&reference,&mut|p|files_request(&state,p))?
+  },_=>return Err("Invalid PDF source".into())};
+ pdf_file::validate(&item)?;
+ let mut url=files::download_url(item["@microsoft.graph.downloadUrl"].as_str().ok_or("PDF download unavailable. Refresh and try again.")?)?;
+ let client=Client::builder().timeout(Duration::from_secs(60)).redirect(reqwest::redirect::Policy::none()).build().map_err(|_|"PDF client unavailable")?;
+ let mut data=None;for _ in 0..5{let response=client.get(url.clone()).send().map_err(|_|"PDF download failed")?;
+ if response.status().is_redirection(){let location=response.headers().get(reqwest::header::LOCATION).and_then(|v|v.to_str().ok()).ok_or("Invalid PDF redirect")?;url=files::download_url(url.join(location).map_err(|_|"Invalid PDF redirect")?.as_str())?;continue;}
+ if response.status().as_u16()!=200{return Err("PDF download unavailable. Open in browser or retry.".into());}
+ if response.content_length().is_some_and(|n|n>pdf_file::LIMIT){return Err("PDF exceeds the 10 MB preview limit".into());}
+ let mut bytes=vec![];response.take(pdf_file::LIMIT+1).read_to_end(&mut bytes).map_err(|_|"PDF download interrupted")?;
+ if bytes.len() as u64>pdf_file::LIMIT||!bytes.iter().take(1024).copied().collect::<Vec<_>>().windows(5).any(|s|s==b"%PDF-"){return Err("The downloaded file is not a supported PDF".into());}data=Some(bytes);break;}
+ let bytes=data.ok_or("Too many PDF redirects")?;check()?;let name=save_attachment::suggested_name(item["name"].as_str().unwrap_or("document.pdf"));
+ if save{
+ #[cfg(target_os="macos")]
+ let destination={let script="on run argv\ntry\nset destination to choose file name with prompt \"Save PDF\" default name (item 1 of argv)\nreturn POSIX path of destination\non error number -128\nreturn \"\"\nend try\nend run";let output=std::process::Command::new("osascript").args(["-e",script,"--",&name]).output().map_err(|_|"Save dialog unavailable")?;if !output.status.success(){return Err("Save dialog failed".into());}let path=String::from_utf8(output.stdout).map_err(|_|"Invalid destination")?;let path=path.trim_end_matches(['\r','\n']);if path.is_empty(){return Ok(serde_json::json!({"saved":false}));}std::path::PathBuf::from(path)};
+ #[cfg(target_os="windows")]
+ let destination={let Some(path)=rfd::FileDialog::new().set_title("Save PDF").set_file_name(&name).save_file()else{return Ok(serde_json::json!({"saved":false}));};path};
+ #[cfg(not(any(target_os="macos",target_os="windows")))]
+ let destination:std::path::PathBuf=return Err("Use Open in browser to save on this platform".into());
+ check()?;
+ let temp=destination.with_file_name(format!(".taut-pdf-{}",random_urlsafe()));
+ let result=(||{use std::io::Write;let mut file=std::fs::OpenOptions::new().write(true).create_new(true).open(&temp)?;file.write_all(&bytes)?;file.sync_all()?;drop(file);durable_file::replace(&temp,&destination)})();
+ if result.is_err(){let _=std::fs::remove_file(&temp);return Err("PDF could not be saved to the chosen location".into());}return Ok(serde_json::json!({"saved":true}));}
+ Ok(serde_json::json!({"name":name,"base64":base64::engine::general_purpose::STANDARD.encode(bytes)}))
+}).await}
+
 #[tauri::command]
 async fn files_download(state:State<'_,AuthState>,own_id:String,item_id:String)->Result<bool,String>{let state=AuthState(state.0.clone());background_read(move||{
  use std::io::{Read,Write};
@@ -1106,7 +1141,7 @@ pub fn run() {
         .manage(AuthState::default())
         .manage(std::sync::Arc::new(files_upload::State::default()))
         .manage(attachments::AttachmentState::default())
-        .invoke_handler({let handler:fn(tauri::ipc::Invoke)->bool=tauri::generate_handler![calendar_group_sources,calendar_person_source,calendar_sources,calendar_source_page,mail_external_image,files_share_review,files_share_send,files_delete_items,files_create_folder,files_upload,files_upload_progress,files_page,files_open,files_download,calendar_reminder_preview,calendar_reminder_layout,calendar_reminder_compact,app_icon::app_icon_accent,calendar_reminder_corner,calendar_reminder_cards,calendar_reminder_card_action,calendar_reminder_settings,calendar_reminder_configure,calendar_reminder_take_open,calendar_manage_read,calendar_manage,mail_unread,calendar_rooms,calendar_availability,calendar_online_support,calendar_create,calendar_response_permission,calendar_event,calendar_response,calendar_permission,calendar_page,mail_write_permission,mail_set_read,mail_move_deleted,people_page,people_profile,mail_send_permission,mail_send_new,mail_permission,mail_page,mail_attachment,mail_save_attachment,away_settings,away_configure,away_watch_channel,collaboration_roster,collaboration_member_change,collaboration_permissions,graph_presence,graph_set_presence,graph_send_channel, graph_reply_with_quote, graph_chat_message, teams_permissions, graph_teams_page, notification_settings, notification_configure, notification_view, notification_take_open, notification_test, graph_change_reaction, graph_reaction_state, graph_mark_chat_read, graph_mark_chat_unread, sign_in, sign_out, restore_session, auth_persistence_status, graph_profile, graph_chats, graph_chat_members, graph_search_users, graph_messages, graph_send_message, graph_create_chat, graph_hosted_image, attachment_permission, graph_prepare_attachment, graph_send_attachments, group_member_permission, graph_create_group_chat, graph_add_group_member, graph_remove_group_member, graph_event_names, chat_write_permission, graph_change_message, graph_message_status, graph_set_chat_visibility, graph_chat_visibility];move |invoke:tauri::ipc::Invoke|{if !reminder_ipc_allowed(invoke.message.webview_ref().label(),invoke.message.command()){invoke.resolver.reject("Command unavailable in this window");return true;}handler(invoke)}})
+        .invoke_handler({let handler:fn(tauri::ipc::Invoke)->bool=tauri::generate_handler![file_pdf,calendar_group_sources,calendar_person_source,calendar_sources,calendar_source_page,mail_external_image,files_share_review,files_share_send,files_delete_items,files_create_folder,files_upload,files_upload_progress,files_page,files_open,files_download,calendar_reminder_preview,calendar_reminder_layout,calendar_reminder_compact,app_icon::app_icon_accent,calendar_reminder_corner,calendar_reminder_cards,calendar_reminder_card_action,calendar_reminder_settings,calendar_reminder_configure,calendar_reminder_take_open,calendar_manage_read,calendar_manage,mail_unread,calendar_rooms,calendar_availability,calendar_online_support,calendar_create,calendar_response_permission,calendar_event,calendar_response,calendar_permission,calendar_page,mail_write_permission,mail_set_read,mail_move_deleted,people_page,people_profile,mail_send_permission,mail_send_new,mail_permission,mail_page,mail_attachment,mail_save_attachment,away_settings,away_configure,away_watch_channel,collaboration_roster,collaboration_member_change,collaboration_permissions,graph_presence,graph_set_presence,graph_send_channel, graph_reply_with_quote, graph_chat_message, teams_permissions, graph_teams_page, notification_settings, notification_configure, notification_view, notification_take_open, notification_test, graph_change_reaction, graph_reaction_state, graph_mark_chat_read, graph_mark_chat_unread, sign_in, sign_out, restore_session, auth_persistence_status, graph_profile, graph_chats, graph_chat_members, graph_search_users, graph_messages, graph_send_message, graph_create_chat, graph_hosted_image, attachment_permission, graph_prepare_attachment, graph_send_attachments, group_member_permission, graph_create_group_chat, graph_add_group_member, graph_remove_group_member, graph_event_names, chat_write_permission, graph_change_message, graph_message_status, graph_set_chat_visibility, graph_chat_visibility];move |invoke:tauri::ipc::Invoke|{if !reminder_ipc_allowed(invoke.message.webview_ref().label(),invoke.message.command()){invoke.resolver.reject("Command unavailable in this window");return true;}handler(invoke)}})
         .run(tauri::generate_context!())
         .expect("error while running TAUT desktop");
 }
@@ -1212,6 +1247,17 @@ mod tests {
         for (scope, expected) in [("User.Read",false),("Files.ReadWrite.All",false),("User.Read Files.ReadWrite",true)] {
             store_token(&state,serde_json::json!({"access_token":"mock-token","scope":scope,"expires_in":3600})).unwrap();
             assert_eq!(attachment_permission_granted(&state).unwrap(),expected);
+        }
+    }
+    #[test]
+    fn shared_file_read_grant_does_not_enable_file_writes() {
+        assert!(SCOPES.split_whitespace().any(|s|s=="Files.Read.All"));
+        assert!(!SCOPES.split_whitespace().any(|s|s=="Files.ReadWrite.All"));
+        let state=AuthState::default();
+        for (scope,read,write) in [("User.Read",false,false),("Files.Read",true,false),("Files.ReadWrite",true,true),("Files.Read.All",true,false),("Files.ReadWrite Files.Read.All",true,true),("Files.Read.All.Extra",false,false)] {
+            store_token(&state,serde_json::json!({"access_token":"mock-token","scope":scope,"expires_in":3600})).unwrap();
+            assert_eq!(files_permitted(&state).unwrap(),read);
+            assert_eq!(attachment_permission_granted(&state).unwrap(),write);
         }
     }
     #[test]

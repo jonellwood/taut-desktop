@@ -1,4 +1,4 @@
-//! Suggested Windows filenames only; the user explicitly chooses the destination.
+//! Portable suggested filenames; the user explicitly chooses the destination.
 pub fn suggested_name(value:&str)->String{
  let mut units=0;let filtered:String=value.chars().filter(|c|!c.is_control()&&!"<>:\"/\\|?*".contains(*c)).take_while(|c|{units+=c.len_utf16();units<=180}).collect();
  let name=filtered.trim_end_matches(['.',' ']);let stem=name.split('.').next().unwrap_or("").trim_end().to_ascii_uppercase();

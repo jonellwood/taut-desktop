@@ -24,7 +24,7 @@ test('shared media indexes loaded history and opens only explicitly selected res
  await expect(page.locator('.image-lightbox img')).toHaveAttribute('src',image);
  await page.keyboard.press('Escape');
  await media.getByRole('button',{name:'Files (1)',exact:true}).click();
- await media.getByRole('button',{name:/Guide.pdf/}).click();
+ await media.locator('.shared-item').filter({hasText:'Guide.pdf'}).click();
  await media.getByRole('button',{name:'Links (1)',exact:true}).click();
  await media.getByRole('button',{name:/Project docs/}).click();
  await expect.poll(()=>graph.calls.filter(c=>c.command==='plugin:opener|open_url').length).toBe(2);

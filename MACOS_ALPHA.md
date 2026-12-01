@@ -1,6 +1,6 @@
 # macOS internal alpha
 
-Candidate: **1.4.4-alpha.3**, Apple Silicon (arm64), macOS 11 or later. Requested November 23, 2026. This package is for a small internal pilot.
+Candidate: **1.4.4-alpha.5**, Apple Silicon (arm64), macOS 11 or later. Release approved December 1, 2026. See RELEASE_NOTES_1.4.4-alpha.5.md for changes and permission requirements. This package is for a small internal pilot.
 
 ## Installation
 

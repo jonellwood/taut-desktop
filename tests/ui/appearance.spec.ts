@@ -10,6 +10,7 @@ for(const theme of ['light','dark']) for(const contrast of ['standard','increase
    await page.getByRole('button',{name:`${accent} accent`,exact:true}).click();
    await expect(page.locator('html')).toHaveAttribute('data-accent',accent);
    await expect(page.locator('link[rel=icon]')).toHaveAttribute('href',`/icons/${accent}.png`);
+   await expect(page.locator('img.brand')).toHaveAttribute('src',`/icons/${accent}.png`);
    await expect.poll(()=>graph.calls.filter(c=>c.command==='app_icon_accent').at(-1)?.args.accent).toBe(accent);
    const colors=await page.evaluate(()=>{
     const style=getComputedStyle(document.documentElement);

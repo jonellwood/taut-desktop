@@ -16,6 +16,10 @@ Completed milestones and their original validation notes are preserved in [ROADM
 
 The three-item implementation queue is complete; signature sending and the received chat quote were user-validated. Received inline image approval and Mail read-state controls were manually validated by the user, including read/unread propagation to Outlook web and native.
 
+## Next agreed release — What’s new
+
+- [x] **Post-install/update feature showcase.** Implemented for approved 1.4.4-alpha.5: once per release after connection, reopen from Settings → What’s new, theme/accent, keyboard/Escape/focus return, benefit-focused highlights and current access limitations. No feature action sends or modifies Microsoft 365 data.
+
 ## Platform testing — near term
 
 - [x] **Installable macOS alpha for a tester.** Apple Silicon alpha.3 DMG built and verified November 23; ad-hoc signed, not notarized. See MACOS_ALPHA.md. Clean-machine tester acceptance pending. Prepare an installable package for another Mac user, confirm their Mac architecture and distribution/signing requirements, and document installation and basic acceptance checks. Build only when explicitly agreed.
@@ -25,6 +29,9 @@ Both items were requested November 22 for the near future; no implementation or 
 
 ## Mail and discovery — later
 
+- [x] Mail All / Unread / Read filters over loaded folder/search messages, preserving the open conversation across read-state changes. Implemented December 1; manual acceptance pending.
+
+- [x] **Pin email threads.** Pin / Unpin and a Pinned section in Mail. Conversation identity, per-account device-local persistence, current-folder/search scope, no Outlook synchronization. Implemented December 1; manual acceptance pending.
 - [ ] Multiple named signatures, with separate defaults for new emails, replies and forwards (for example, full and short forms).
 - [x] High Importance indicator in the list and message header, using actual metadata.
 - [ ] Compact meeting request/update/response cards, including empty-body Sent acceptance responses. Never infer RSVP state from subject text.
@@ -33,9 +40,10 @@ Both items were requested November 22 for the near future; no implementation or 
 - [x] Individual email Move to Deleted Items with confirmation (restore in Outlook); existing Mail.ReadWrite, no new scopes.
 - [ ] Mail folder organization, in-app restore and mailbox-synced drafts: document semantics and obtain explicit feature approval.
 - [x] Explicit per-image approval: Preview renders a received inline/CID image in HTML view, modal preview in plain text; remember approval per account/message/image and provide revocation. Never treat a click as sender-wide trust.
-- [ ] Optional trusted-sender image controls; preserve remote-image privacy protections and improve signature layout fidelity.
+- [x] Exact-address allowed image senders on this device, Settings management and explicit per-email confirmation; intranet approval remains separate. Plain-text link references preserved. Manual acceptance pending.
 - [ ] Unified search: channel provider, sender/date filters and broader chat history. Verify Teams server-search support/scopes first; current Chats search covers loaded messages.
-- [ ] **Embedded PDF attachment viewer.** View PDF attachments inside TAUT, with page navigation, zoom and an explicit Save/download action. Cover Mail and chat attachments while preserving existing access checks and original file bytes. Future feature; implementation is not requested yet.
+- [x] **Embedded Mail PDF viewer.** Read-only page navigation, fit width/zoom, page text and Save original; local bundled renderer, existing attachment checks/limits. Implemented December 1; native acceptance pending.
+- [x] Reuse the PDF viewer for chat and Files, preserving their source-specific access/download boundaries. Implemented December 1; native acceptance pending.
 - [ ] Unified file discovery across mailbox attachments and OneDrive/SharePoint references, preserving source links and access boundaries.
 - [ ] Mail → Chat local draft bridge.
 
@@ -85,11 +93,13 @@ Both items were requested November 22 for the near future; no implementation or 
 - [ ] New Folder in the currently browsed own-drive folder: validate name, review destination, handle duplicates and uncertain results without automatic creation retries.
 - [ ] Move OneDrive files/folders to Recycle Bin with explicit confirmation, clear folder-content impact and stale-version checks. Existing Files.ReadWrite covers Graph delete; no new permission requested. No permanent deletion or automatic retries. Restore initially remains in OneDrive web.
 - [ ] Share via Email / Share via Chat from a file: open an editable local draft with a stable source link, choose recipients, review before sending. Separate link delivery from granting access; verify intended-recipient access and review any permission change. Do not create public/organization-wide links implicitly. Determine least-privilege requirements before adding scopes.
-- [ ] Files follow-ups: optional thumbnail previews; larger/resumable uploads; shared file/media collection from chats and Mail; PDF preview integration. Keep source links and access boundaries.
+- [ ] Files follow-ups: optional thumbnail previews; larger/resumable uploads; shared file/media collection from chats and Mail. Keep source links and access boundaries.
 - [ ] Calls: research supported native integration and permissions before defining scope.
 - [ ] Decide whether Activity adds useful signal before implementing a feed.
 
 ## Polish and validation
+
+- [ ] Panel divider dragging selects surrounding text from the grab point onward (user reproduced December 1). Prevent text selection during resizing, preserve normal text selection afterward, and clean up on pointer release/cancel or lost capture. Check all draggable panel dividers on macOS/Windows and retain keyboard resizing.
 
 - [ ] Files search clear control: accessible × button clears the query/results and returns to the current folder, preserving view and sort preferences.
 - [ ] Consider recent Files searches: up to ten distinct search phrases, clickable to rerun, stored locally per account with a Clear history action. User suggested as future polish; not implementation scope yet.

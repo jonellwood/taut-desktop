@@ -44,7 +44,7 @@
  <FileResults selection={selection} onToggle={toggle} selectionDisabled={busy||uploadBusy||folderBusy||deleteBusy||shareBusy} {view} items={sorted} {ownId} {selected} onLocate={locate} search={!!applied}/>
  {#if busy}<p role="status">Loading OneDrive…</p>{:else if !rows.length&&!error}<div class="empty"><FolderOpen size={40}/><h2>{applied?'No matching files':'This folder is empty'}</h2></div>{/if}
  {#if !busy&&rows.length&&!sorted.length}<p>No loaded items match this type.{next?' Load more files to check additional items.':''}</p>{/if}
- {#if next}<button class="more" disabled={busy||uploadBusy||folderBusy||deleteBusy||shareBusy} onclick={()=>load(true)}>Load more files</button>{/if}<p class="hint">Downloads up to 100 MB. Larger files and shared shortcuts can be opened in OneDrive. In-app previews are coming later.</p>
+ {#if next}<button class="more" disabled={busy||uploadBusy||folderBusy||deleteBusy||shareBusy} onclick={()=>load(true)}>Load more files</button>{/if}<p class="hint">Downloads up to 100 MB. Larger files and shared shortcuts can be opened in OneDrive. PDF previews are available for original files up to 10 MB.</p>
 {/if}</div>
 {#if detailsOpen}<aside class="selection-panel" aria-label="Selection details">
  <div class="panel-heading"><div class="eyebrow">WITHIN REACH</div><h2>Selection details</h2><span>{selection.length} selected</span></div>
