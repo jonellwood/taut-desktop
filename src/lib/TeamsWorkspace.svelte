@@ -4,24 +4,25 @@
  import {formatDraft,messageSizeError} from './compose-format';
  import ChannelComposer from './ChannelComposer.svelte';
  import {channelDraftKey,type ChannelDrafts} from './teams';
- import {onDestroy} from 'svelte';
+ import {onDestroy,tick} from 'svelte';
  import {invoke} from '@tauri-apps/api/core';
  import {Hash,Lock,Share2,ChevronRight,RefreshCw,Search,MessagesSquare,X,Building2} from 'lucide-svelte';
  import {mergeTeams,mergeChannels,postAuthor,postTime,isChannelActivity,activityLabel,type Team,type Channel,type ChannelPost,type TeamPage,type TeamQuery} from './teams';
- let {drafts,sendBusy,onSendBusy,isLive,ownId,sidebarOpen,detailsOpen,authBusy,onCloseDetails,onSignIn,onSignOut,onThreadOpen,presencePermitted=false}:{drafts:ChannelDrafts;sendBusy:boolean;onSendBusy:(busy:boolean)=>void;isLive:boolean;ownId:string;sidebarOpen:boolean;detailsOpen:boolean;authBusy:boolean;onCloseDetails:()=>void;onSignIn:()=>void;onSignOut:()=>void;onThreadOpen:()=>void;presencePermitted?:boolean}=$props();
+ let {drafts,sendBusy,onSendBusy,isLive,ownId,sidebarOpen,detailsOpen,authBusy,onCloseDetails,onSignIn,onSignOut,onThreadOpen,presencePermitted=false,searchTarget=null,onSearchConsumed=()=>{}}:{onSearchConsumed?:()=>void;searchTarget?:import('./teams').ChannelSearchOpen|null;drafts:ChannelDrafts;sendBusy:boolean;onSendBusy:(busy:boolean)=>void;isLive:boolean;ownId:string;sidebarOpen:boolean;detailsOpen:boolean;authBusy:boolean;onCloseDetails:()=>void;onSignIn:()=>void;onSignOut:()=>void;onThreadOpen:()=>void;presencePermitted?:boolean}=$props();
  type Feed<T>={rows:T[];next:string|null;seen:string[];busy:boolean;error:string};
  const feed=<T,>():Feed<T>=>({rows:[],next:null,seen:[],busy:false,error:''});
  let joined=$state(feed<Team>());let associated=$state(feed<Team>());
  let direct=$state(feed<Channel>());let shared=$state(feed<Channel>());
  let posts=$state(feed<ChannelPost>());let replies=$state(feed<ChannelPost>());
  let permissions=$state({teams:false,channels:false,messages:false,send:false,members:false});let permissionError=$state('');let checking=$state(false);
+ let threadScroll:HTMLDivElement;let searchApplied=false;
  let selectedTeam=$state<Team|null>(null);let selectedChannel=$state<Channel|null>(null);let selectedPost=$state<ChannelPost|null>(null);
  let conversationPosts=$derived(posts.rows.filter(post=>!isChannelActivity(post)));
  let channelEvents=$derived(posts.rows.filter(isChannelActivity));
  let threadReplies=$derived(replies.rows.filter(post=>!isChannelActivity(post)));
  let threadEvents=$derived(replies.rows.filter(isChannelActivity));
  let filter=$state('');let booted=false;let alive=true;let teamVersion=0;let channelVersion=0;let postVersion=0;let replyVersion=0;
- let teams=$derived(mergeTeams([associated.rows,joined.rows]));let channels=$derived(mergeChannels([shared.rows,direct.rows]));
+ let teams=$derived(mergeTeams([associated.rows,joined.rows,...(selectedTeam?[[selectedTeam]]:[])]));let channels=$derived(mergeChannels([shared.rows,direct.rows]));
  let visibleTeams=$derived(teams.filter(t=>(t.displayName??'').toLowerCase().includes(filter.toLowerCase())||t.id===selectedTeam?.id));
  let visibleChannels=$derived(channels.filter(c=>(c.displayName??'').toLowerCase().includes(filter.toLowerCase())||(selectedTeam?.displayName??'').toLowerCase().includes(filter.toLowerCase())));
  onDestroy(()=>{alive=false;teamVersion++;channelVersion++;postVersion++;replyVersion++;});
@@ -75,7 +76,15 @@
  async function initialize(){
    if(checking||authBusy||!isLive)return;checking=true;permissionError='';const version=++teamVersion;
    try{const result=await invoke<typeof permissions>('teams_permissions');if(!alive||version!==teamVersion)return;permissions=result;
-     if(result.teams)await refreshTeams();
+     if(searchTarget&&!searchApplied){
+       searchApplied=true;const target=searchTarget;onSearchConsumed();
+       associated.rows=[target.team];direct.rows=[target.channel];selectedTeam=target.team;selectedChannel=target.channel;posts.rows=[target.root];
+       if(result.teams)void Promise.all([read(joined,{collection:'joined'},()=>version===teamVersion),read(associated,{collection:'associated'},()=>version===teamVersion)]);
+       await openThread(target.root);
+       const current=()=>alive&&selectedChannel?.hostTeamId===target.channel.hostTeamId&&selectedChannel?.id===target.channel.id&&selectedPost?.id===target.root.id;
+       if(current()&&target.reply)replies.rows=[...new Map([...replies.rows,target.reply].map(row=>[row.id,row])).values()].sort((a,b)=>(a.createdDateTime??'').localeCompare(b.createdDateTime??''));
+       await tick();if(current()&&target.reply)Array.from(threadScroll?.querySelectorAll<HTMLElement>('[data-search-message]')??[]).find(node=>node.dataset.searchMessage===target.reply!.id)?.scrollIntoView({block:'center'});
+     }else if(result.teams)await refreshTeams();
    }catch(error){if(alive)permissionError=String(error);}finally{if(alive)checking=false;}
  }
  async function refreshTeams(){
@@ -156,12 +165,12 @@
      {#if posts.next}<button class="team-action load-more" disabled={posts.busy} onclick={morePosts}>{posts.busy?'Loading…':'Load more posts'}</button>{/if}
     </section>
     {#if selectedPost&&detailsOpen}<aside class="thread-pane" aria-label="Channel thread"><div class="thread-title"><div><span class="eyebrow">THREAD</span><h3>{selectedPost.deletedDateTime?'Deleted message':selectedPost.subject||'Conversation'}</h3></div><button class="team-icon" aria-label="Close thread" onclick={()=>{selectedPost=null;replyVersion++;replies=feed();}}><X size={18}/></button></div>
-      <div class="thread-scroll"><article class="thread-root"><div class="post-meta"><strong>{postAuthor(selectedPost)}</strong><time datetime={selectedPost.createdDateTime}>{postTime(selectedPost)}</time></div><ChannelMessageContent post={selectedPost}/></article>
+      <div class="thread-scroll" bind:this={threadScroll}><article class="thread-root"><div class="post-meta"><strong>{postAuthor(selectedPost)}</strong><time datetime={selectedPost.createdDateTime}>{postTime(selectedPost)}</time></div><ChannelMessageContent post={selectedPost}/></article>
        {#if replies.error}<p class="team-error" role="alert">{replies.error}</p><button class="team-action" onclick={()=>selectedPost&&openThread(selectedPost)}>Retry replies</button>{/if}
        {#if replies.busy&&!replies.rows.length}<p class="team-note" role="status">Loading replies…</p>{/if}
        {#if !replies.busy&&!replies.error&&!replies.rows.length}<p class="team-note">No replies yet.</p>{/if}
        {#if threadEvents.length}<details class="channel-activity"><summary>Thread activity · {threadEvents.length}</summary>{#each threadEvents as event (event.id)}<div class="channel-event"><span>{activityLabel(event)}</span><time datetime={event.createdDateTime}>{postTime(event)}</time></div>{/each}</details>{/if}
-       {#each threadReplies as reply (reply.id)}<article class="channel-reply"><div class="post-meta"><strong>{postAuthor(reply)}</strong><time datetime={reply.createdDateTime}>{postTime(reply)}</time></div><ChannelMessageContent post={reply}/></article>{/each}
+       {#each threadReplies as reply (reply.id)}<article class="channel-reply" data-search-message={reply.id}><div class="post-meta"><strong>{postAuthor(reply)}</strong><time datetime={reply.createdDateTime}>{postTime(reply)}</time></div><ChannelMessageContent post={reply}/></article>{/each}
        {#if replies.next}<button class="team-action load-more" disabled={replies.busy} onclick={moreReplies}>{replies.busy?'Loading…':'Load more replies'}</button>{/if}
       </div><div class="thread-footer"><ChannelComposer formatted={drafts[replyKey]?.formatted??false} onFormat={value=>drafts[replyKey]={...(drafts[replyKey]??{text:'',error:'',uncertain:false}),formatted:value}} label="Channel reply" text={drafts[replyKey]?.text??''} error={drafts[replyKey]?.error??''} uncertain={drafts[replyKey]?.uncertain??false} disabled={cannotSend||!!selectedPost.deletedDateTime||isChannelActivity(selectedPost)} onText={text=>editDraft(replyKey,text)} onSend={()=>sendMessage(true)} onRefresh={()=>selectedPost&&openThread(selectedPost)} onAcknowledge={()=>acknowledge(replyKey)}/></div>
     </aside>{/if}

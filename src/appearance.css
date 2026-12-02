@@ -92,3 +92,18 @@ select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* Stable shared-calendar identities, paired with calendar-name labels. */
 :root{--calendar-color-1:#386b9e;--calendar-color-2:#287064;--calendar-color-3:#795b98}
 :root[data-theme='dark']{--calendar-color-1:#8ebcff;--calendar-color-2:#81cbb6;--calendar-color-3:#c6a5e9}
+
+/* Conversation composition is content-sized, independent of Preferences. */
+.settings-dialog.new-chat-dialog{width:min(640px,calc(100vw - 32px));height:auto;max-height:calc(100dvh - 32px);margin:auto;overflow:hidden}
+.new-chat-dialog>.dialog-top{padding:22px 26px;align-items:center;gap:16px}
+.new-chat-body{padding:22px 26px 26px;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.new-chat-body>p:first-child{margin:0 0 18px}
+.new-chat-body>.group-toggle{margin:0;padding:10px 0;min-height:44px}
+.new-chat-body form{margin-top:16px;gap:10px}
+.new-chat-body .new-chat-actions{margin:12px 0 8px;flex-wrap:wrap}
+.new-chat-body>small{display:block;line-height:1.6;margin-top:8px}
+.new-chat-body .directory-results{max-height:min(240px,32dvh);margin:4px 0}
+.new-chat-body .directory-results button{padding:12px 14px;overflow-wrap:anywhere}
+.new-chat-body .selected-group-users{margin:12px 0}
+.new-chat-body .new-chat-error{padding:12px;border-left:3px solid var(--error);border-radius:6px;background:var(--surface-raised)}
+@media(max-width:700px){.new-chat-dialog>.dialog-top{padding:18px 20px}.new-chat-body{padding:18px 20px 22px}}

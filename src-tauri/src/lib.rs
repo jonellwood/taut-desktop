@@ -30,6 +30,7 @@ mod auth;
 mod windows_vault;
 mod save_attachment;
 mod teams;
+mod channel_search;
 mod channel_send;
 mod chat_threads;
 mod notifications;
@@ -453,6 +454,25 @@ async fn graph_teams_page(state:State<'_,AuthState>,query:teams::Query)->Result<
             let value=if status==200{response.json().map_err(|_|"Invalid Teams response")?}else{Value::Null};Ok((status,value))
         })
     }).await.map_err(|_|"Teams read stopped")?
+}
+// Search POST is read-only; fixed Graph endpoint, native bearer and bounded response.
+#[tauri::command]
+async fn channel_search_page(state:State<'_,AuthState>,text:String,offset:u32)->Result<Value,String>{
+ let state=AuthState(state.0.clone());background_read(move||{
+  let permitted=teams_permissions_now(&state)?.messages;
+  channel_search::search(&text,offset,permitted,&mut|body|{
+   let client=Client::builder().timeout(Duration::from_secs(30)).redirect(reqwest::redirect::Policy::none()).build().map_err(|_|"Search client unavailable")?;
+   let mut response=client.post("https://graph.microsoft.com/v1.0/search/query").bearer_auth(get_access_token(&state)?).json(body).send().map_err(|_|"Search network error")?;
+   let status=response.status().as_u16();if status!=200{return Ok((status,Value::Null));}
+   use std::io::Read;let mut bytes=Vec::new();std::io::Read::take(&mut response,2*1024*1024+1).read_to_end(&mut bytes).map_err(|_|"Search response unavailable")?;
+   if bytes.len()>2*1024*1024{return Err("Search response exceeded limit".into());}
+   Ok((status,serde_json::from_slice(&bytes).map_err(|_|"Invalid search response")?))
+  })
+ }).await
+}
+#[tauri::command]
+async fn channel_search_open(state:State<'_,AuthState>,target:channel_search::Target)->Result<Value,String>{
+ let state=AuthState(state.0.clone());background_read(move||channel_search::open(&target,teams_permissions_now(&state)?.messages,&mut|path|mail_request(&state,path))).await
 }
 // Mail access is opt-in and read-only. Even search uses GET and no mailbox write endpoints.
 fn mail_request(state:&AuthState,path:&str)->Result<(u16,Value),String>{
@@ -1141,7 +1161,7 @@ pub fn run() {
         .manage(AuthState::default())
         .manage(std::sync::Arc::new(files_upload::State::default()))
         .manage(attachments::AttachmentState::default())
-        .invoke_handler({let handler:fn(tauri::ipc::Invoke)->bool=tauri::generate_handler![file_pdf,calendar_group_sources,calendar_person_source,calendar_sources,calendar_source_page,mail_external_image,files_share_review,files_share_send,files_delete_items,files_create_folder,files_upload,files_upload_progress,files_page,files_open,files_download,calendar_reminder_preview,calendar_reminder_layout,calendar_reminder_compact,app_icon::app_icon_accent,calendar_reminder_corner,calendar_reminder_cards,calendar_reminder_card_action,calendar_reminder_settings,calendar_reminder_configure,calendar_reminder_take_open,calendar_manage_read,calendar_manage,mail_unread,calendar_rooms,calendar_availability,calendar_online_support,calendar_create,calendar_response_permission,calendar_event,calendar_response,calendar_permission,calendar_page,mail_write_permission,mail_set_read,mail_move_deleted,people_page,people_profile,mail_send_permission,mail_send_new,mail_permission,mail_page,mail_attachment,mail_save_attachment,away_settings,away_configure,away_watch_channel,collaboration_roster,collaboration_member_change,collaboration_permissions,graph_presence,graph_set_presence,graph_send_channel, graph_reply_with_quote, graph_chat_message, teams_permissions, graph_teams_page, notification_settings, notification_configure, notification_view, notification_take_open, notification_test, graph_change_reaction, graph_reaction_state, graph_mark_chat_read, graph_mark_chat_unread, sign_in, sign_out, restore_session, auth_persistence_status, graph_profile, graph_chats, graph_chat_members, graph_search_users, graph_messages, graph_send_message, graph_create_chat, graph_hosted_image, attachment_permission, graph_prepare_attachment, graph_send_attachments, group_member_permission, graph_create_group_chat, graph_add_group_member, graph_remove_group_member, graph_event_names, chat_write_permission, graph_change_message, graph_message_status, graph_set_chat_visibility, graph_chat_visibility];move |invoke:tauri::ipc::Invoke|{if !reminder_ipc_allowed(invoke.message.webview_ref().label(),invoke.message.command()){invoke.resolver.reject("Command unavailable in this window");return true;}handler(invoke)}})
+        .invoke_handler({let handler:fn(tauri::ipc::Invoke)->bool=tauri::generate_handler![channel_search_page,channel_search_open,file_pdf,calendar_group_sources,calendar_person_source,calendar_sources,calendar_source_page,mail_external_image,files_share_review,files_share_send,files_delete_items,files_create_folder,files_upload,files_upload_progress,files_page,files_open,files_download,calendar_reminder_preview,calendar_reminder_layout,calendar_reminder_compact,app_icon::app_icon_accent,calendar_reminder_corner,calendar_reminder_cards,calendar_reminder_card_action,calendar_reminder_settings,calendar_reminder_configure,calendar_reminder_take_open,calendar_manage_read,calendar_manage,mail_unread,calendar_rooms,calendar_availability,calendar_online_support,calendar_create,calendar_response_permission,calendar_event,calendar_response,calendar_permission,calendar_page,mail_write_permission,mail_set_read,mail_move_deleted,people_page,people_profile,mail_send_permission,mail_send_new,mail_permission,mail_page,mail_attachment,mail_save_attachment,away_settings,away_configure,away_watch_channel,collaboration_roster,collaboration_member_change,collaboration_permissions,graph_presence,graph_set_presence,graph_send_channel, graph_reply_with_quote, graph_chat_message, teams_permissions, graph_teams_page, notification_settings, notification_configure, notification_view, notification_take_open, notification_test, graph_change_reaction, graph_reaction_state, graph_mark_chat_read, graph_mark_chat_unread, sign_in, sign_out, restore_session, auth_persistence_status, graph_profile, graph_chats, graph_chat_members, graph_search_users, graph_messages, graph_send_message, graph_create_chat, graph_hosted_image, attachment_permission, graph_prepare_attachment, graph_send_attachments, group_member_permission, graph_create_group_chat, graph_add_group_member, graph_remove_group_member, graph_event_names, chat_write_permission, graph_change_message, graph_message_status, graph_set_chat_visibility, graph_chat_visibility];move |invoke:tauri::ipc::Invoke|{if !reminder_ipc_allowed(invoke.message.webview_ref().label(),invoke.message.command()){invoke.resolver.reject("Command unavailable in this window");return true;}handler(invoke)}})
         .run(tauri::generate_context!())
         .expect("error while running TAUT desktop");
 }

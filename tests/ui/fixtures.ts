@@ -57,6 +57,7 @@ export class MockGraph {
   teamReplyGate?:Promise<void>;
   teamMemberGate?:Promise<void>;
   teamPages:Record<string,{value:any[];next:string|null}>={};
+  channelSearchPages:Record<string,any>={};channelSearchError='';channelOpenError='';channelSearchGate?:Promise<void>;channelSearchGateText='';
   teamData:Record<string,any[]>={members:[{id:'member-alex',userId:alex.id,displayName:alex.displayName,roles:['owner']},{id:'member-me',userId:me.id,displayName:me.displayName,roles:[]}],joined:[{id:'team-dev',displayName:'IT Development',description:'A shared space for building better things.'}],associated:[{id:'team-dev',displayName:'IT Development'}],channels:[{id:'general',displayName:'General',membershipType:'standard',hostTeamId:'team-dev'}],shared:[],posts:[{id:'post-1',subject:'Welcome to the channel',createdDateTime:'2026-11-03T12:00:00Z',from:{user:{displayName:'Alex Example'}},body:{contentType:'html',content:'<p>Today’s project updates.</p><p>Keep the conversation focused.</p>'}}],replies:[{id:'reply-1',createdDateTime:'2026-11-03T12:01:00Z',from:{user:{displayName:'Blair Example'}},body:{contentType:'text',content:'Ready for the next step.'}}]};
   meetingResult:any=null;
   meetingManageResult:any=null;
@@ -212,6 +213,8 @@ export class MockGraph {
         const collection=t.messageId?'replies':'posts';this.teamData[collection]=[...this.teamData[collection],sent];
         return {status:'sent',message:sent};
       }
+      case 'channel_search_page': {if(args.text===this.channelSearchGateText)await this.channelSearchGate;if(this.channelSearchError)throw Error(this.channelSearchError);return this.channelSearchPages[args.text+':'+(args.offset??0)]??this.channelSearchPages[args.offset??0]??{value:[],next:null,checked:0,unavailable:0,limited:false};}
+      case 'channel_search_open': {if(this.channelOpenError)throw Error(this.channelOpenError);return {team:this.teamData.joined[0],channel:this.teamData.channels[0],root:this.teamData.posts[0],reply:this.teamData.replies[0]};}
       case 'teams_permissions': return this.teamsPermissions;
       case 'graph_teams_page': {
         if(this.teamError||this.teamErrors[args.query.collection])throw Error(this.teamError||this.teamErrors[args.query.collection]);

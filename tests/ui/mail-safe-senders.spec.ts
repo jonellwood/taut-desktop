@@ -94,3 +94,13 @@ test('sender image confirmation is a modal; Cancel and Escape preserve blocking 
  await expect(page.frameLocator('iframe[title="Formatted email"]').locator('img')).toHaveCount(0);
  expect(graph.writes).toEqual([]);
 });
+
+test('sent mail omits sender trust without automatically loading quoted images',async({page,graph})=>{
+ graph.mailMessages[0].from={emailAddress:{name:'Test User',address:'me@example.test'}};
+ graph.mailMessages[0].body={contentType:'html',content:'<p>My reply</p><img alt="Quoted logo" src="https://assets.example.test/quoted.png">'};
+ await open(page);await page.getByRole('button',{name:'HTML',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Always allow images from this sender',exact:true})).toHaveCount(0);
+ await page.getByText('External images (1)',{exact:true}).click();
+ await expect(page.getByRole('button',{name:'Load for this email',exact:true})).toBeVisible();
+ expect(graph.calls.filter(c=>c.command==='mail_external_image')).toHaveLength(0);expect(graph.writes).toEqual([]);
+});

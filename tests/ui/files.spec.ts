@@ -8,8 +8,8 @@ test('OneDrive browsing uses explicit folder navigation and downloads without Gr
  await page.screenshot({path:info.outputPath('onedrive-list.png')});expect(graph.writes).toEqual([]);
 });
 test('Files search is independent from mail consent and opens its containing folder',async({page,graph})=>{
- graph.restoredSession=true;graph.mailPermitted=false;await page.goto('/');await page.getByRole('button',{name:'Search chats, mail and files',exact:true}).click();const search=page.getByRole('dialog',{name:'Search chats, mail and files'});
- await search.getByRole('textbox').fill('Project');await search.getByRole('button',{name:'Search',exact:true}).click();await expect(search).toContainText('Mail search needs');
+ graph.restoredSession=true;graph.mailPermitted=false;await page.goto('/');await page.getByRole('button',{name:'Search chats, mail, files and calendar',exact:true}).click();const search=page.getByRole('dialog',{name:'Search chats, mail, files and calendar'});
+ await search.getByRole('textbox',{name:'Search chats, mail, files and calendar',exact:true}).fill('Project');await search.getByRole('button',{name:'Search',exact:true}).click();await expect(search).toContainText('Mail search needs');
  await search.getByRole('article',{name:'Project notes.pdf',exact:true}).getByRole('button').first().click();await expect(page.getByRole('region',{name:'Files',exact:true})).toBeVisible();await expect.poll(()=>graph.calls.filter(c=>c.command==='files_page').at(-1)?.args.query.folder).toBe('folder-one');expect(graph.writes).toEqual([]);
 });
 test('OneDrive read failures are retryable and navigation remains available',async({page,graph})=>{
@@ -22,7 +22,7 @@ test('file pages merge without duplicates and download cancel/errors remain loca
 });
 test('shared shortcuts use browser action and OneDrive search errors do not hide mail',async({page,graph})=>{
  graph.restoredSession=true;graph.fileRows=[{...graph.fileRows[1],shortcut:true}];await page.goto('/');await page.getByRole('button',{name:'Files',exact:true}).click();await expect(page.getByRole('button',{name:'Download Project notes.pdf'})).toHaveCount(0);await page.getByRole('button',{name:'Open Project notes.pdf in browser'}).click();expect(graph.calls.filter(c=>c.command==='files_open')).toHaveLength(1);await page.getByRole('article',{name:'Project notes.pdf'}).getByRole('button').first().click();await expect.poll(()=>graph.calls.filter(c=>c.command==='files_open').length).toBe(2);
- graph.filesError='OneDrive search unavailable';await page.getByRole('button',{name:'Search chats, mail and files',exact:true}).click();const search=page.getByRole('dialog',{name:'Search chats, mail and files'});await search.getByRole('textbox').fill('Project');await search.getByRole('button',{name:'Search',exact:true}).click();await expect(search).toContainText('OneDrive search unavailable');await expect(search.getByRole('button',{name:/MAIL/})).toBeVisible();expect(graph.writes).toEqual([]);
+ graph.filesError='OneDrive search unavailable';await page.getByRole('button',{name:'Search chats, mail, files and calendar',exact:true}).click();const search=page.getByRole('dialog',{name:'Search chats, mail, files and calendar'});await search.getByRole('textbox',{name:'Search chats, mail, files and calendar',exact:true}).fill('Project');await search.getByRole('button',{name:'Search',exact:true}).click();await expect(search).toContainText('OneDrive search unavailable');await expect(search.getByRole('button',{name:/MAIL/})).toBeVisible();expect(graph.writes).toEqual([]);
 });
 
 test('List and Icons views persist and type filtering only changes loaded items',async({page,graph},info)=>{

@@ -39,3 +39,7 @@ export function channelDraftKey(team:string,channel:string,root:string|null){ret
 
 export type ChannelMember={id:string;displayName?:string;roles?:string[];userId?:string;tenantId?:string;'@microsoft.graph.originalSourceMembershipUrl'?:string};
 export function memberRoles(member:ChannelMember){const roles=(member.roles??[]).filter(role=>typeof role==='string').map(role=>role.toLowerCase());return roles.includes('owner')?'Owner':roles.includes('guest')?'Guest':'Member';}
+
+export type ChannelSearchTarget={teamId:string;channelId:string;messageId:string;rootId:string};
+export type ChannelSearchResult={target:ChannelSearchTarget;subject:string;summary:string;date:string;sender:string;address:string};
+export type ChannelSearchOpen={team:Team;channel:Channel;root:ChannelPost;reply:ChannelPost|null};

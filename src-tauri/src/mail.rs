@@ -28,7 +28,7 @@ fn route(q:&Query)->Result<String,String>{
     pairs.push(("$search",format!("\"{}\"",search.trim().replace('\\',"\\\\").replace('"',"\\\""))));
     // Search intentionally covers the whole mailbox, including Sent Items.
     "/me/messages".into()
-   }else{pairs.push(("$orderby","receivedDateTime desc".into()));format!("/me/mailFolders/{folder}/messages")}
+   }else{pairs.push(("$orderby","receivedDateTime desc".into()));if q.search.is_some(){"/me/messages".into()}else{format!("/me/mailFolders/{folder}/messages")}}
   },
   "conversation"=>{let c=id(q.conversation_id.as_deref())?;pairs.extend([("$select",SUMMARY.into()),("$top","25".into()),("$filter",format!("conversationId eq '{}'",c.replace('\'',"''")))]);"/me/messages".into()},
   "message"=>{pairs.push(("$select",format!("{SUMMARY},ccRecipients,replyTo,body")));format!("/me/messages/{}",enc(id(q.message_id.as_deref())?))},
@@ -77,7 +77,7 @@ pub fn page(q:&Query,permitted:bool,request:&mut dyn FnMut(&str)->Result<(u16,Va
  if q.collection=="message" {if !body.is_object()||body.get("id").and_then(Value::as_str).is_none(){return Err("Invalid mail response".into());}return Ok(body);}
  let rows=body.get_mut("value").and_then(Value::as_array_mut).ok_or("Invalid mail collection")?;if rows.len()>100{return Err("Mail page exceeded its limit".into());}
  // Conversations span Inbox and Sent, but must not resurrect deleted mail.
- if q.collection=="conversation"||q.search.as_deref().is_some_and(|s|!s.is_empty()){
+ if q.collection=="conversation"||q.search.is_some(){
   let(status,folder)=request("/me/mailFolders/deleteditems?$select=id")?;
   let deleted=folder["id"].as_str().filter(|id|!id.is_empty());
   if status!=200||deleted.is_none(){return Err("Deleted Items could not be checked. Refresh mail.".into());}
@@ -101,6 +101,10 @@ pub fn attachment(message:&str,attachment:&str,permitted:bool,request:&mut dyn F
 mod tests{
  use super::*;
  fn query(collection:&str)->Query{Query{collection:collection.into(),folder:None,message_id:Some("mail-id".into()),conversation_id:Some("conv-id".into()),search:None,next:None}}
+ #[test]fn empty_search_browses_whole_mailbox_and_excludes_deleted_items(){
+  let mut q=query("messages");q.search=Some(String::new());let path=route(&q).unwrap();assert!(path.starts_with("/me/messages?"));assert!(!path.contains("%24search"));assert!(path.contains("receivedDateTime"));
+  let result=page(&q,true,&mut|path|Ok((200,if path.starts_with("/me/mailFolders/deleteditems?"){json!({"id":"trash"})}else{json!({"value":[{"id":"keep","parentFolderId":"sent"},{"id":"deleted","parentFolderId":"trash"}]})}))).unwrap();assert_eq!(result["value"].as_array().unwrap().len(),1);assert_eq!(result["value"][0]["id"],"keep");
+ }
  #[test]fn unread_reads_only_verified_inbox_metadata(){let mut paths=vec![];let value=unread("own",true,&mut|path|{paths.push(path.to_string());Ok((200,if path=="/me?$select=id"{json!({"id":"own"})}else{json!({"unreadItemCount":1234})}))}).unwrap();assert_eq!(value["count"],1234);assert_eq!(paths,vec!["/me?$select=id","/me/mailFolders/inbox?$select=unreadItemCount"]);}
  #[test]fn unread_denial_and_account_mismatch_never_read_a_folder(){let mut calls=0;assert!(unread("own",false,&mut|_|{calls+=1;Ok((200,Value::Null))}).is_err());assert_eq!(calls,0);assert!(unread("own",true,&mut|path|{calls+=1;assert_eq!(path,"/me?$select=id");Ok((200,json!({"id":"other"})))}).is_err());assert_eq!(calls,1);}
  #[test]fn unread_rejects_missing_negative_fractional_and_failed_counts(){for value in [Value::Null,json!(-1),json!(1.5),json!("12"),json!(2147483648u64)]{assert!(unread("own",true,&mut|path|Ok((200,if path.starts_with("/me?"){json!({"id":"own"})}else{json!({"unreadItemCount":value})}))).is_err());}for status in [403,429,503]{assert!(unread("own",true,&mut|path|Ok(if path.starts_with("/me?"){(200,json!({"id":"own"}))}else{(status,Value::Null)})).is_err());}assert_eq!(unread("own",true,&mut|path|Ok((200,if path.starts_with("/me?"){json!({"id":"own"})}else{json!({"unreadItemCount":0})}))).unwrap()["count"],0);}

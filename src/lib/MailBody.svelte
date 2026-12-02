@@ -9,7 +9,7 @@
  import {mailText,attachmentPreview,type MailAttachment,type MailMessage} from './mail';
  import {safeMessageLink} from './message-body';
  import {renderMailHtml,mailHtmlDocument} from './mail-html';
- let {ownId='',message,defaultPresentation="html",approvedImages={},attachments=[],onPresentation=()=>{}}:{ownId?:string;message:MailMessage;defaultPresentation?:"html"|"plain";approvedImages?:Record<string,string>;attachments?:MailAttachment[];onPresentation?:(plain:boolean)=>void}=$props();
+ let {ownId='',isSent=false,message,defaultPresentation="html",approvedImages={},attachments=[],onPresentation=()=>{}}:{ownId?:string;isSent?:boolean;message:MailMessage;defaultPresentation?:"html"|"plain";approvedImages?:Record<string,string>;attachments?:MailAttachment[];onPresentation?:(plain:boolean)=>void}=$props();
  // A read-state refresh replaces the message object, not the reader's choice.
  let presentation=$state<{id:string;plain:boolean}|null>(null);
  const plain=$derived(presentation?.id===message.id?presentation.plain:defaultPresentation==='plain');
@@ -52,8 +52,8 @@
  async function openLink(){const url=safeMessageLink(linkTarget);if(!url)return;try{await openUrl(url);linkTarget='';}catch{error='The link could not be opened.';}}
 </script>
 {#if isHtml&&rendered?.hasContent}<div class="mail-format" role="group" aria-label="Email presentation"><button aria-pressed={!plain} onclick={()=>presentation={id:message.id,plain:false}}>HTML</button><button aria-pressed={plain} onclick={()=>presentation={id:message.id,plain:true}}>Plain text</button><small>Unapproved images blocked · numbered links below</small></div>{/if}
-{#if ownId&&sender}<div class="sender-trust"><p class="note">{trusted?`Images allowed from ${sender} on this device.`:sender}</p><button onclick={e=>{if(trusted)trustSender(false);else{e.currentTarget.focus();senderError='';trustReview=sender;}}}>{trusted?'Stop allowing images from this sender':'Always allow images from this sender'}</button>{#if senderError&&!trustReview}<p role="alert">{senderError}</p>{/if}</div>{/if}
-{#if trustReview&&trustReview===sender}
+{#if ownId&&sender&&!isSent}<div class="sender-trust"><p class="note">{trusted?`Images allowed from ${sender} on this device.`:sender}</p><button onclick={e=>{if(trusted)trustSender(false);else{e.currentTarget.focus();senderError='';trustReview=sender;}}}>{trusted?'Stop allowing images from this sender':'Always allow images from this sender'}</button>{#if senderError&&!trustReview}<p role="alert">{senderError}</p>{/if}</div>{/if}
+{#if !isSent&&trustReview&&trustReview===sender}
  <MailConfirm title="Always allow images from this sender?" confirmLabel="Allow sender images" onClose={()=>trustReview=''} onConfirm={()=>{if(trustReview===sender)trustSender(true);}}>
   <p class="trust-address">{trustReview}</p>
   <div class="trust-warning"><ShieldAlert size={23}/><div><strong>Images can reveal when you open an email.</strong><p>Loading hosted images contacts their source. This address does not verify the sender’s identity.</p></div></div>
