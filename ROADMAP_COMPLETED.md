@@ -3,7 +3,7 @@
 Archived from TODO.md on November 10, 2026. Historical branch references and pending-test notes describe their original milestone, not the current queue. Current priorities and remaining validation are in [TODO.md](TODO.md). Source remains authoritative.
 
 
-## Current status
+## Historical status at original archive
 
 - Pending-conversation workflow implemented; user reports draft creation works as expected in manual testing (2026-11-03).
 - Attachment/composer improvements, mocked UI regression tests, and CI committed and pushed as `504cadd` on `test/pending-conversation-ci`.
@@ -205,3 +205,9 @@ See [DELETION.md](DELETION.md) for behavior, permission approval, Graph operatio
 - [ ] Explore a bounded member profile deck for small groups, reusing People card switching; large groups keep a searchable member list rather than eagerly creating a card for every member.
 
 - [x] People v1 complete: cached directory, filters, local hiding, rich profiles, shared connections and bounded manager card deck; user acceptance confirmed November 10, 2026.
+
+## December 2, 2026 — Roadmap reconciliation
+
+Reconciled TODO.md against current source, feature documents, handoff and the user’s live acceptance reports. The old numbered queue is complete. Mail pins/filters, image trust, PDFs, Calendar entry/reminders, shared-calendar UI, Files operations and unified-search acceptance no longer carry blanket pending labels. Shared Media older-history tests were accepted December 2. Specific remaining checks (recipient sharing, clean Mac install, recurrence boundaries, reminder edge cases and inaccessible calendars) remain in TODO.md.
+
+Earlier unchecked entries in this archive are historical, not a second active backlog: for example Chat Mark unread, conversation pagination and accent icons have since shipped in development. TODO.md is the current queue. This documentation reconciliation creates no release, installer or tenant operation.

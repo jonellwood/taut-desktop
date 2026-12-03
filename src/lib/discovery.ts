@@ -25,7 +25,7 @@ export function chatMatchesPerson(chat:Conversation,person:string,members:Search
 export type RecentSearch={query:string;view:string;person:string;from:string;to:string};
 export function readRecentSearches(raw:string|null):RecentSearch[]{
  try{const rows:unknown=JSON.parse(raw??'[]');if(!Array.isArray(rows))return [];
- return rows.filter((row):row is RecentSearch=>!!row&&typeof row==='object'&&['query','view','person','from','to'].every(key=>typeof (row as Record<string,unknown>)[key]==='string')).filter(row=>canSearch(row.query,row.person,row.from,row.to)&&row.query.length<=500&&row.person.length<=254&&['all','chats','channels','mail','files','calendar'].includes(row.view)&&[row.from,row.to].every(day=>!day||/^\d{4}-\d{2}-\d{2}$/.test(day))&&(!row.from||!row.to||row.from<=row.to)).slice(0,10);
+ return rows.filter((row):row is RecentSearch=>!!row&&typeof row==='object'&&['query','view','person','from','to'].every(key=>typeof (row as Record<string,unknown>)[key]==='string')).filter(row=>canSearch(row.query,row.person,row.from,row.to)&&row.query.length<=500&&row.person.length<=254&&['all','chats','channels','mail','attachments','files','calendar'].includes(row.view)&&[row.from,row.to].every(day=>!day||/^\d{4}-\d{2}-\d{2}$/.test(day))&&(!row.from||!row.to||row.from<=row.to)).slice(0,10);
  }catch{return [];}
 }
 export function rememberSearch(rows:RecentSearch[],entry:RecentSearch){

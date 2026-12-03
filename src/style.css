@@ -120,3 +120,13 @@
 .unified-search-launch{display:flex;align-items:center;gap:8px;color:var(--text-secondary);border:1px solid var(--border);border-radius:7px;padding:6px 12px;font-size:11px;margin-left:auto;margin-right:16px}.unified-search-launch:hover{border-color:var(--accent-border);color:var(--accent)}@media(max-width:650px){.unified-search-launch span{display:none}}
 
 .conversation-paging{padding:16px 12px 22px;text-align:center;color:var(--text-secondary)}.conversation-paging button{width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;color:var(--accent)}.conversation-paging button:hover:not(:disabled){background:var(--surface-hover);border-color:var(--accent)}.conversation-paging p{text-align:left;font-size:12px;line-height:1.5}
+
+/* Shared email stays compact in the conversation; its snapshot lives in details. */
+.email-context-card{display:grid;gap:10px;text-align:left;padding:18px 22px;border:1px solid var(--accent-border);border-left:4px solid var(--accent);border-radius:14px;background:var(--accent-soft);color:var(--text-primary);max-width:100%;min-width:0;overflow-wrap:anywhere;white-space:normal}
+.email-context-card span{font-size:.85rem;color:var(--accent)}
+.email-context-card strong{font-size:1rem;line-height:1.4}
+.email-context-card:hover{background:var(--surface-hover)}
+.email-context-draft{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin:16px clamp(20px,3vw,45px)}
+.email-context-draft .email-context-card{flex:1 1 300px}
+.email-context-draft>button:last-child{padding:10px 14px;border:1px solid var(--border);border-radius:10px}
+.email-snapshot{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}

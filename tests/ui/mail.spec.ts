@@ -83,8 +83,8 @@ test('HTML mail preserves formatting inside a locked frame and reviews links bef
 for(const theme of ['light','dark'])test(`formatted email follows ${theme} theme and bounds pathological content`,async({page,graph})=>{
  await page.addInitScript(theme=>{if(window===window.top)localStorage.setItem('taut.appearance.v1',JSON.stringify({mode:theme,accent:'amber',contrast:'increased'}));},theme);
  graph.mailMessages[0].body={contentType:'html',content:'<h2>Theme preview</h2><table><tr><td>Readable</td></tr></table>'+'<div>'.repeat(50)+'Nested'+'</div>'.repeat(50)};
- await signIn(page);await openMail(page);await mailRow(page).click();const frame=page.frameLocator('iframe[title="Formatted email"]');await expect(frame.getByRole('heading',{name:'Theme preview'})).toBeVisible();await expect(page.getByText('Long or deeply nested content was shortened. Open in Outlook for the original.')).toBeVisible();
- const bg=await frame.locator('html').evaluate(node=>getComputedStyle(node).backgroundColor);expect(bg).not.toBe('rgba(0, 0, 0, 0)');expect(graph.writes).toEqual([]);
+ await signIn(page);await openMail(page);await mailRow(page).click();const frame=page.frameLocator('iframe[title="Formatted email"]');await expect(frame.getByRole('heading',{name:'Theme preview'})).toBeVisible();await expect(page.getByText('This HTML preview is shortened.')).toBeVisible();
+ const bg=await frame.locator('html').evaluate(node=>getComputedStyle(node).backgroundColor);expect(bg).not.toBe('rgba(0, 0, 0, 0)');await page.getByRole('button',{name:'Read complete message',exact:true}).click();await expect(page.locator('.mail-body')).toContainText('Nested');expect(graph.writes).toEqual([]);
 });
 
 test('Mail reading default persists and each message can override it',async({page,graph})=>{
@@ -260,4 +260,64 @@ for(const preference of ['plain','html'] as const)for(const initiallyRead of [fa
  await expect(choice).toHaveAttribute('aria-pressed','true');
  await page.getByRole('button',{name:'Mark unread',exact:true}).click();await expect(page.getByRole('button',{name:'Mark read',exact:true})).toBeVisible();await expect(choice).toHaveAttribute('aria-pressed','true');
  expect(await page.evaluate(()=>localStorage.getItem('taut.mail.presentation.v1'))).toBe(preference);
+});
+
+for(const html of [false,true])test(`complete ${html?'HTML':'plain'} email retains the tail without loading remote content`,async({page,graph})=>{
+ const text='Beginning '+ 'message content '.repeat(24000)+' FINAL MESSAGE END';
+ graph.mailMessages[0].body={contentType:html?'html':'text',content:html?'<div>'+text+'</div><script>window.bad=true</script><img src="https://example.com/tracker.png">':text};
+ await signIn(page);await openMail(page);await mailRow(page).click();
+ await page.getByRole('button',{name:'Read complete message',exact:true}).click();
+ await expect(page.locator('.mail-body')).toContainText('Beginning');
+ while(await page.getByRole('button',{name:'Show more message',exact:true}).count())await page.getByRole('button',{name:'Show more message',exact:true}).click();
+ await expect(page.locator('.mail-body')).toContainText('FINAL MESSAGE END');
+ await expect(page.getByText('End of complete message.',{exact:true})).toBeVisible();
+ await expect(page.locator('.mail-body')).not.toContainText('window.bad');
+ await page.getByRole('button',{name:'Back to preview',exact:true}).click();await expect(page.getByRole('button',{name:'Read complete message',exact:true})).toBeVisible();
+ expect(graph.writes).toEqual([]);
+});
+
+test('continue email in chat stays local until send and records exact message connection',async({page,graph})=>{
+ graph.allowWrites=true;graph.mailMessages[0].from.emailAddress.address=alex.mail;await signIn(page);
+ await page.getByRole('textbox',{name:'Message',exact:true}).fill('Existing draft');
+ await openMail(page);await mailRow(page).click();
+ await page.getByRole('button',{name:'Continue in chat',exact:true}).click();
+ await page.clock.runFor(350);
+ await expect(page.getByLabel('Find a coworker')).toHaveValue(alex.displayName);
+ await page.getByLabel('Group conversation',{exact:true}).check();
+ await expect(page.getByRole('button',{name:'Remove selected '+alex.displayName,exact:true})).toBeVisible();
+ await page.getByLabel('Group conversation',{exact:true}).uncheck();
+ await page.getByLabel('Find a coworker').fill(alex.displayName);await page.clock.runFor(350);
+ await page.getByRole('option',{name:new RegExp(alex.displayName)}).click();
+ await page.getByRole('button',{name:'Open draft',exact:true}).click();
+ const composer=page.getByRole('textbox',{name:'Message',exact:true});
+ await expect(composer).toHaveValue('Existing draft');
+ await expect(page.getByRole('button',{name:'Send message',exact:true})).toBeDisabled();
+ await composer.press('Enter');
+ expect(graph.writes.filter(c=>c.command==='graph_send_message'||c.command==='graph_create_chat')).toHaveLength(0);
+ await composer.fill('My deliberate reply');
+ await page.locator('.email-context-draft .email-context-card').click();await expect(page.getByRole('complementary',{name:'Shared email context'})).toBeVisible();
+ expect(graph.writes.filter(c=>c.command==='graph_send_message'||c.command==='graph_create_chat')).toHaveLength(0);
+ await page.getByRole('button',{name:'Send message',exact:true}).click();
+ await expect(composer).toHaveValue('');
+ await expect(page.locator('.messages .email-context-card')).toHaveCount(1);
+ // Teams may normalize stored HTML into separate paragraphs on a later read.
+ const shared=graph.messages['chat-alex'].find(m=>m.body?.content.includes('[TAUT shared email]'))!;
+ shared.body.content='<p>'+shared.body.content.replaceAll('<br>','</p><p>')+'</p>';shared.body.contentType='html';
+ await composer.fill('A second message');await page.getByRole('button',{name:'Send message',exact:true}).click();
+ await expect(composer).toHaveValue('');
+ await page.getByRole('button',{name:'Refresh messages',exact:true}).click();
+ await expect(page.locator('.messages .email-context-card')).toHaveCount(1);
+ await page.locator('.messages .email-context-card').click();
+ await expect(page.getByRole('button',{name:'Open source email in TAUT',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Open source email in TAUT',exact:true}).click();
+ await expect(page.locator('.mail-message-content')).toContainText('Continued in chat');
+ await page.getByRole('button',{name:'View chat message',exact:true}).click();
+ await expect(page.locator('.conversation-header')).toContainText(alex.displayName);
+});
+
+test('failed email continuation send does not mark the email as continued',async({page,graph})=>{
+ graph.allowWrites=true;graph.sendError='Offline';await signIn(page);await openMail(page);await mailRow(page).click();
+ await page.getByRole('button',{name:'Continue in chat',exact:true}).click();await page.getByLabel('Find a coworker').fill(alex.displayName);await page.clock.runFor(350);await page.getByRole('option',{name:new RegExp(alex.displayName)}).click();await page.getByRole('button',{name:'Open draft',exact:true}).click();
+ await page.getByRole('textbox',{name:'Message',exact:true}).fill('My reply');await page.getByRole('button',{name:'Send message',exact:true}).click();await expect(page.getByText(/Message delivery was not confirmed/)).toBeVisible();
+ await openMail(page);await mailRow(page).click();await page.locator('.mail-addresses summary').click();await expect(page.locator('.mail-message-content')).not.toContainText('Continued in chat');
 });

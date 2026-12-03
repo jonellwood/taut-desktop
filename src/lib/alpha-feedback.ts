@@ -1,6 +1,10 @@
-export function alphaFeedbackUrl(version:string){
- const url=new URL('https://github.com/jonellwood/taut-desktop/issues/new');
- url.searchParams.set('title','[Alpha feedback] ');
- url.searchParams.set('body',`App version: ${version}\nWindows/macOS version and device architecture: \n\nType: Bug / Suggestion / Question\n\nWhat were you trying to do?\n\nWhat happened?\n\nWhat did you expect?\n\nSteps to reproduce:\n1. \n\nScreenshots (optional; remove private information):\n`);
- return url.href;
+import {newMailDraft} from './mail-drafts.ts';
+export const feedbackCategories=['Bug','Feature request','I am confused','Something else'] as const;
+export type FeedbackCategory=typeof feedbackCategories[number];
+export function feedbackDraft(version:string,category:FeedbackCategory,summary:string,details:string){
+ const draft=newMailDraft();
+ draft.to='jon.ellwood@berkeleycountysc.gov';
+ draft.subject=`[TAUT ${category}] ${summary.trim()}`;
+ draft.text=`Category: ${category}\nApp version: ${version}\n\n${details.trim()}\n\nDevice / operating system (optional): \nSteps to reproduce (if applicable): \nExpected behavior (if applicable): `;
+ return draft;
 }

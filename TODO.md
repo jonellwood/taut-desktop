@@ -1,158 +1,111 @@
 # TAUT Desktop roadmap
 
-Updated November 22, 2026. Work in the numbered queue in order. Keep new ideas in the later backlog unless we explicitly reprioritize them.
+Updated December 2, 2026. Current source defines implemented behavior; [TAUT_HANDOFF.md](TAUT_HANDOFF.md) and [ROADMAP_COMPLETED.md](ROADMAP_COMPLETED.md) preserve historical decisions and validation. Checked items below are implemented; acceptance and remaining checks are stated separately.
 
 ## Current checkpoint
 
-People v1 and the Mail milestone are accepted. Calendar agenda/details, RSVP, meeting composition and room discovery are implemented, along with individual Mail Move to Deleted Items and stronger Teams attachment access verification. On November 19 the user rebuilt and confirmed Mail/Calendar work after the reported Microsoft outage. The user also confirmed successful manual room booking on November 19. Active branch: `feat/message-deletion`; this checkpoint follows `e67c920`. Mail and meeting drafts remain local to this Mac.
+- Latest agreed installer release: **1.4.4-alpha.5** (December 1), Windows 11 x64/ARM64 and Apple Silicon Mac. Windows pilot users report successful daily use. Mac clean-machine acceptance remains a separate check. See [WINDOWS_ALPHA.md](WINDOWS_ALPHA.md) and [MACOS_ALPHA.md](MACOS_ALPHA.md).
+- Post-release unified-search work is committed as **94584ec** on `feat/message-deletion`; not pushed at this checkpoint. Shared Media older-history expansion is implemented and user-accepted December 2, with changes still uncommitted.
+- The original three-item queue (Mail attachments, signatures, Chat → Email) is complete. No replacement numbered implementation queue has been agreed.
+- Installer builds remain manual and require explicit agreement to a release. Ordinary pushes may run CI; do not trigger installers for development changes.
+- Automated Microsoft 365 tests use mocks only. Real tenant testing is performed deliberately by the user. Draft/recipient selection stays local until explicit send; tokens stay in Rust/secure storage. New Graph scopes require documented reasons and approval.
 
-Completed milestones and their original validation notes are preserved in [ROADMAP_COMPLETED.md](ROADMAP_COMPLETED.md). Feature documents and current source define behavior. Automated testing always uses mocks; manual tenant testing is performed by the user.
+## Completed and accepted
 
-## Next — in order
+These are current milestones, not new work requests. Historical implementation details remain in the feature documents and handoff.
 
-1. [x] **Mail attachments and inline images.** File picker, clipboard image paste and file drop; locally persisted attachment drafts; image placement in the body; names/sizes/inline status in review; explicit send only. Preserve failed/uncertain drafts. Start with bounded small files under existing Mail.Send; larger uploads need a separate design and permission review. See [MAIL.md](MAIL.md).
-2. [x] **Mail signatures.** Saved signature editor, defaults for new mail/replies/forwards, preview and per-draft control. Defaults are edited in Settings → Mail. Keep signature changes separate from the user's message and attachment review.
-3. [x] **Chat → Respond by email.** Create an editable local draft with quoted source attribution; review recipients and any attachments explicitly. Never send or cross-post on selection. Reverse Mail → Chat is a later extension.
+- [x] **Chats and People:** local pending conversations, group/member workflows, formatted composition, attachment staging/sending, own-message deletion/restore, hide/unhide, pins, read/unread controls, conversation/history pagination, cached directory and rich profiles. Basic workflows accepted; specialized edge cases remain below.
+- [x] **Teams attachment interoperability:** corrected sender-side file references; user confirmed recipient access from the Mac dev sender using existing recipient apps. Earlier messages are not rewritten.
+- [x] **Mail:** reviewed new/reply/reply-all/forward sending, attachments/inline images, saved signature and per-draft control, Chat → Respond by email, read-state controls and Inbox unread badge, individual Move to Deleted Items, thread pins and All/Unread/Read filters. Signature checkbox and HTML/plain preference reset fixes user-accepted.
+- [x] **Mail rendering and image trust:** received signature layout preservation, directional conversation cards, collapsible message details, explicit inline/external image approval, exact-address allowed senders, separately approved intranet hosts, visible validation and modal confirmation. Wildcard sender entries are rejected. Textual link references remain intentional; plain-text links stay discoverable. Outgoing pasted rich HTML signatures remain future work.
+- [x] **PDF previews:** embedded read-only viewer for Mail, Files and chat; user confirmed Files and Hannah’s shared chat PDF after approved Files.Read.All consent/reconnection. Source-specific access checks remain in place.
+- [x] **Calendar:** agenda/details, RSVP and current-state Mail reconciliation, room booking, reviewed meeting creation, single-meeting organizer edits/cancellation, new Teams/hybrid meetings and Join action. User confirmed live creation/editing, room booking and invitation response/cancellation flows.
+- [x] **Meeting entry:** default meeting length, date/clock icons, date-to-time focus, click-to-open time picker with five-minute choices and exact typed times; user accepted the revised UI.
+- [x] **Reminders:** TAUT cards, simultaneous meetings, position/theme/accent choices, Snooze/Dismiss/Open, Full size/Compact and Preview reminder. User confirmed delivery at the expected 15-minute lead and Open meeting, plus snooze/theme/position tests. Historical intermittent cases remain targeted follow-ups below.
+- [x] **Conflict warnings:** advisory composition/review warnings and Calendar overlap indicators; scheduling remains allowed. Recurring checks cover the first occurrence only. User accepted.
+- [x] **Shared calendars:** mailbox-exposed sources, visibility toggles, temporary Focus with context restoration, explicit person-calendar addition, Team-source discovery and readable Cards/Agenda layouts; mini-calendar date navigation. User accepted the UI. Discovery does not guarantee access; Team calendar 403s are summarized without implying free time.
+- [x] **Files:** own-OneDrive navigation, downloads, List/Icons views, file-type icons/filtering, Recently modified/Recently added sorting, reviewed uploads and New folder, selection and reviewed Recycle Bin deletion including nonempty folders. User accepted core flows, uploads, folder creation and selection/deletion behavior. Restore remains in OneDrive web.
+- [x] **Files sharing and selection panel:** Email/Chat local draft flow with recipient-access review and persistent selected-item action panel implemented; panel accepted. Recipient/folder-access acceptance remains below.
+- [x] **Unified search:** Mail, OneDrive, Calendar including accessible shared/person/Team sources, indexed channel messages and broader chat history; person/date filters, exact-source navigation, bounded paging, Stop/Continue, clear controls and last ten searches with filters. User accepted shared-calendar/channel results and chat exact-message navigation.
+- [x] **Filter-only and automatic chat search:** blank phrase or lone `*` with person/date filters for Chats/Mail/Calendar; participant-narrowed conversations include both sent and received messages. Bounded automatic history batch with progress and honest incomplete/complete states accepted December 2. Files/Channels still require a phrase; unknown conversations require loading more conversations first.
+- [x] **Shared Media older history:** explicit Look further back reads one older page and updates Images/Files/Links, with coverage/retry/busy states and preserved chat draft/scroll. User confirmed all tests December 2. No automatic crawl or client retention cutoff; admin reports six-month Teams retention.
+- [x] **Appearance and polish:** runtime accent icons (Mac Dock, Windows/Linux main window, browser favicon), new-conversation and emoji modal spacing/viewport fixes, compact Calendar cards and one-time/reopenable What’s new. User accepted relevant UI changes. Installed bundle/Finder/installer icons retain their packaged appearance.
 
-The three-item implementation queue is complete; signature sending and the received chat quote were user-validated. Received inline image approval and Mail read-state controls were manually validated by the user, including read/unread propagation to Outlook web and native.
+## Remaining verification and reliability
 
-## Next agreed release — What’s new
+Keep these specific checks separate from accepted core features. They do not authorize automated tenant mutations.
 
-- [x] **Post-install/update feature showcase.** Implemented for approved 1.4.4-alpha.5: once per release after connection, reopen from Settings → What’s new, theme/accent, keyboard/Escape/focus return, benefit-focused highlights and current access limitations. No feature action sends or modifies Microsoft 365 data.
+- [ ] Files sharing: recipient opens originals from both Email and existing Chat; shared-folder contents and existing edit access are preserved. Verify OneDrive web restore after a disposable deletion.
+- [ ] Clean-machine Mac installation and acceptance; ongoing Windows in-place upgrade checks. Current guides describe manual updates, not an automatic updater.
+- [ ] Recurrence: daily/weekly creation exists and a live recurring event was observed; verify interval/count/end-date boundaries and daylight-saving behavior. Series editing stays in Outlook.
+- [ ] Reminder edge cases: investigate if missed/late delivery or lost snooze recurs, record why pending reminders are removed, and check sleep/restart/reschedule/Outlook-dismiss interactions. A prior missing reminder had Outlook timing set to None; do not treat it as a confirmed delivery defect.
+- [ ] Native macOS system-notification click routing and OS contrast/appearance changes; banner delivery and TAUT reminder Open meeting are already accepted.
+- [ ] Shared-calendar coverage: verify the remaining requested Gaskins / IT Admin / Library Team sources and explain unavailable sources accurately. Team-calendar HTTP 403 root cause is unconfirmed; do not broaden scopes just to suppress an error.
+- [ ] If screenshot sharing fails again, capture sender build/version and test a newly sent file; old messages predate the sender-side fix and are not rewritten.
+- [ ] Mail edge cases: government-tenant restrictions, long paging and forwarded original attachment fidelity. Basic unread badge/external Outlook read-state propagation is accepted.
+- [ ] Manual Mail away replies: one reply per coworker across Chat/Mail, thread association and automated-mail suppression; basic away/presence milestone is accepted.
+- [ ] Group leave, private/shared/cross-tenant membership and away-reply recovery; formatted-message round-trip edge cases in channels and quotes.
 
-## Platform testing — near term
+## Mail and discovery backlog
 
-- [x] **Installable macOS alpha for a tester.** Apple Silicon alpha.3 DMG built and verified November 23; ad-hoc signed, not notarized. See MACOS_ALPHA.md. Clean-machine tester acceptance pending. Prepare an installable package for another Mac user, confirm their Mac architecture and distribution/signing requirements, and document installation and basic acceptance checks. Build only when explicitly agreed.
-- [ ] **iOS build for the user's iPhone.** Assess mobile compatibility and required UI/native adaptations, configure device signing/provisioning, and prepare a build the user can install on their own iPhone. This is a personal device test, not an App Store release. Build only when explicitly agreed.
+- [ ] **Pilot priority — Outlook signature paste fidelity:** preserve existing organizational HTML signatures when pasted into TAUT; users should not need to regenerate them. Inspect clipboard HTML, images and outgoing rendering before choosing implementation.
+- [ ] Multiple named signatures with separate new/reply/forward defaults; richer outgoing signature paste/rendering. Intranet generator revision and received HTML comparison are complete.
+- [ ] Compact meeting request/update/response cards, including empty-body Sent acceptance responses. Never infer RSVP from subject text.
+- [ ] Mail folder organization, in-app restore and mailbox-synced drafts: define semantics before implementation.
+- [x] Email attachment filename discovery in unified search: source email filters, explicit preview/save/open, bounded metadata paging; implemented December 2, manual acceptance pending.
+- [ ] Extend unified file discovery to OneDrive/SharePoint references in messages, preserving original source/access boundaries.
+- [ ] Mail → Chat editable local draft bridge.
+- [ ] Reviewed external-image redirects and persisted per-email external approval, if needed; no implicit tenant-wide trust.
+- [ ] Spelling/grammar assistance: evaluate native/local checking first; remote text processing requires explicit privacy review.
 
-Both items were requested November 22 for the near future; no implementation or build is requested now.
+## Chats, Teams and People backlog
 
-## Mail and discovery — later
+- [ ] Self-chat for notes/files accessible later in Teams mobile; explicitly review supported Graph behavior and access before implementation.
+- [ ] V2 universal file drop target in navigation: stage locally, then choose Chat (including self), Email or OneDrive; review destination before any upload/send.
 
-- [x] Mail All / Unread / Read filters over loaded folder/search messages, preserving the open conversation across read-state changes. Implemented December 1; manual acceptance pending.
-
-- [x] **Pin email threads.** Pin / Unpin and a Pinned section in Mail. Conversation identity, per-account device-local persistence, current-folder/search scope, no Outlook synchronization. Implemented December 1; manual acceptance pending.
-- [ ] Multiple named signatures, with separate defaults for new emails, replies and forwards (for example, full and short forms).
-- [x] High Importance indicator in the list and message header, using actual metadata.
-- [ ] Compact meeting request/update/response cards, including empty-body Sent acceptance responses. Never infer RSVP state from subject text.
-- [x] Mail read state: right-click Mark read / Mark unread and configurable mark-read-after-viewing delay, with focus/visibility guards and server reconciliation. Delegated Mail.ReadWrite approved and Entra admin consent confirmed November 10, 2026; see MAIL.md. Requested scope and implementation added.
-- [x] Mail Inbox unread badge from server folder metadata, visible/online quiet checks, stale/backoff behavior, and preserved Mail drafts/selection/scroll/paging. Other folders/subfolders excluded.
-- [x] Individual email Move to Deleted Items with confirmation (restore in Outlook); existing Mail.ReadWrite, no new scopes.
-- [ ] Mail folder organization, in-app restore and mailbox-synced drafts: document semantics and obtain explicit feature approval.
-- [x] Explicit per-image approval: Preview renders a received inline/CID image in HTML view, modal preview in plain text; remember approval per account/message/image and provide revocation. Never treat a click as sender-wide trust.
-- [x] Exact-address allowed image senders on this device, Settings management and explicit per-email confirmation; intranet approval remains separate. Plain-text link references preserved. Manual acceptance pending.
-- [x] Unified search filters and Calendar integration: sender/date filters, matching control styling, bounded paging, and primary/shared/Team/added-person Calendar search with source labels and view-only shared-event navigation. User confirmed live shared-calendar search and navigation worked December 1, 2026. Queued for the next agreed release.
-- [ ] Unified channel search implemented December 1: Microsoft-indexed channel messages, labels, bounded paging, person/date filters and verified original-thread navigation. Mocked validation complete; live tenant acceptance pending. No new scopes.
-- [x] Broader chat-history search implemented December 1: explicit five-page actions across known visible chats narrowed by conversation participant (both sides included), Stop/Continue, checked-page coverage, unavailable-history retry, filters and exact-message revalidation on open. User confirmed finding the November 5 message and jumping to its original chat location. Other conversations require Load more conversations in Chats first.
-- [x] Unified search finishing touches: last ten searches with their filters, account/device-local history, explicit rerun/remove/clear, query reset and collapsed coverage guidance. Implemented December 1; mocked validation complete, manual acceptance pending.
-- [x] Filter-only unified search: blank phrase or lone `*` with person/date filters for Chats, Mail and Calendar; whole-mailbox Mail scope, bounded continuation and readable recent searches. Files and Channels still require a phrase. Implemented December 1; manual acceptance pending.
-- [x] Search automatically checks a bounded chat-history batch, with progress, Stop/Continue and distinct incomplete/complete empty states. December 1; user confirmed automatic search acceptance December 2.
-- [x] **Embedded Mail PDF viewer.** Read-only page navigation, fit width/zoom, page text and Save original; local bundled renderer, existing attachment checks/limits. Implemented December 1; native acceptance pending.
-- [x] Reuse the PDF viewer for chat and Files, preserving their source-specific access/download boundaries. Implemented December 1; native acceptance pending.
-- [ ] Unified file discovery across mailbox attachments and OneDrive/SharePoint references, preserving source links and access boundaries.
-- [ ] Mail → Chat local draft bridge.
-
-## Teams, chats and people — later
-
-- [x] Pilot attachment download: direct-file references use SharePoint file GUID/webDavUrl. User confirmed the fix using the Mac dev sender and existing recipient apps; no new Windows build needed. Earlier messages are not rewritten.
-- [x] Paginate beyond the newest 50 conversations with explicit Load more conversations, preserved selection/drafts/history, retry and account guards. User confirmed manual acceptance November 20; queued for next agreed installer release. Admin-reported Teams message retention is six months; TAUT imposes no client-side retention cutoff.
-- [ ] Extend Shared Media beyond loaded history. Chat message history has explicit older-page loading and preserves loaded pages during refresh; Vance history recovery via older-page loading was user-confirmed November 20.
-- [x] Explicit Mark as unread in chat right-click/options menus, using existing Chat.ReadWrite and verified self identity. Active-chat automatic read marking pauses until an explicit revisit. User confirmed manual acceptance November 20; queued for next agreed release.
 - [ ] Channel attachments, mentions and activity indicators.
-- [ ] Create teams/channels: research standard/private/shared semantics, role restrictions and least-privilege permissions before implementation. Ordinary membership management already exists.
-- [ ] Existing group renaming, guest/federated role handling and larger group pagination.
+- [ ] Create teams/channels: research roles and standard/private/shared semantics; ordinary membership management already exists.
+- [ ] Existing-group renaming, guest/federated role handling and larger-group pagination.
 - [ ] Native presence-session management, richer status messages and broader channel discovery.
-- [ ] Participant photos.
-- [ ] Distinguish tenant members and guests using verified directory metadata.
-- [ ] Private local People/Chat sections: many-to-many membership, per-account persistence, never create tenant groups or Teams.
-- [ ] Bounded member profile deck for small groups; searchable roster for large groups.
+- [ ] Participant photos and verified tenant-member/guest classification.
+- [ ] Private, per-account local People/Chat sections with many-to-many membership; never create tenant groups.
+- [ ] Bounded profile deck for small groups; searchable roster for larger groups.
 - [ ] Typing indicators, subject to supported API availability.
-- [ ] Administrative shared-thread deletion stays deferred; requires separate approval and supported admin role.
+- [ ] Administrative shared-thread deletion remains deferred; separate approval and supported role required.
 
-## Calendar, Files and calls
+## Calendar, Files and integration backlog
 
-- [x] Calendar reminders using Outlook timing, opt-in desktop notifications while TAUT runs, durable duplicate prevention and open-event routing. Mocked checks pass; native acceptance and next agreed release pending.
-- [x] TAUT reminder cards: four corner positions, local countdown/time, Join/Open, persistent five-minute snooze, dismiss and stacked simultaneous meetings. Mocked checks pass; native window/focus/action acceptance pending.
-- [ ] Investigate missed/late reminders and snoozed cards disappearing after Outlook dismissal. The local pending queue was empty after the failed snooze; removal reason is not yet recorded. Verify before considering native reminder acceptance complete.
-- [x] Advisory meeting conflict warnings during composition/editing and review, with Calendar overlap indicators. Creation remains allowed. Loaded events give immediate warnings; read-only Calendar range checks refresh them, including review. Cancelled/Free/declined events and the edited event are excluded; tentative and unavailable coverage are distinguished. Recurring checks cover the first occurrence only. User confirmed warnings November 23.
-- [x] Reminder card size preference: Full size / Compact in Calendar settings. Persisted locally; visible cards update live and compact uses a shorter native window. Every action remains available. Mocked/browser and native unit validation complete; manual acceptance pending.
-- [x] Preview reminder button in Calendar settings: temporary, clearly labeled sample in the actual reminder window using the selected size/position/theme, with Dismiss and automatic expiry. No calendar event, Graph request, saved reminder or enabled-state changes; sample meeting actions disabled. Manual acceptance pending.
-- [ ] Calendar reminder follow-ups: custom timing, optional sound and reminder inbox. Initial timing stays in Outlook.
-- [x] Calendar meeting composer, local draft, room picker, advisory availability and reviewed invitation creation.
-- [x] New daily/weekly recurring meetings with weekdays, interval, explicit end date or occurrence count; named time zone retained across daylight saving. Pending native acceptance and next agreed release.
-- [ ] Calendar follow-ups: recurring series editing, monthly/yearly patterns, and adding Teams links to existing offline meetings. Organizer edits/cancellation are implemented for single meetings; manage recurring series in Outlook.
-- [x] Teams meeting option for new Calendar events, supported-provider check, reviewed hybrid room/people invitations and safe Join Teams meeting action in details. Mocked validation complete; manual tenant acceptance pending and queued for next agreed installer release.
-- [x] Meeting time-entry refinement: separate date/time controls for creation/editing; Settings → Calendar default meeting length; auto-fill new draft end times while preserving manual overrides; explain availability prerequisites and optional hybrid rooms. Mocked validation complete; native Mac acceptance pending.
-- [x] Time picker redesign: hour/minute wheels with five-minute choices and explicit AM/PM buttons; direct typing accepts exact minutes. Unchanged off-grid values and stored precision are preserved; normal fields hide seconds/milliseconds. Mocked Chromium/WebKit checks pass; manual Mac acceptance pending.
-- [x] Click-to-open meeting time picker with hour/minute/AM–PM controls, keyboard entry and cancel/Escape behavior. Hide Show meeting summary while the details panel is open. Manual Mac acceptance pending.
-- [x] Matching accented calendar/clock icons and automatic focus from a committed date to its corresponding time field. Browser validation complete; native Mac acceptance pending.
+- [ ] Recurring-series editing, monthly/yearly patterns and adding Teams links to existing offline meetings.
+- [ ] Reminder custom timing, optional sound and reminder inbox; current timing follows Outlook.
+- [ ] Shared-calendar editing/RSVP and availability-only discovery require separate design. County Store/Dashboard and multiple accounts remain outside current shared-calendar scope; non-Teams group discovery is deferred.
+- [ ] Verified Teams-meeting association and unified attention reconciliation without duplicate alerts.
+- [ ] Files: move selected items to another own-drive folder with destination/conflict review.
+- [ ] Files: accessible search-clear control restoring current folder/view/sort; consider ten recent account-local Files searches with clear history.
+- [ ] Files: optional thumbnails, larger/resumable uploads and shared-media collection from Chat/Mail.
+- [ ] Calls: research supported integration and permissions; decide whether Activity offers useful signal before implementing a feed.
 
-- [x] Calendar v1: read-only date/agenda/details workspace, recurring occurrences, attendee and recorded response status. Delegated Calendars.Read approved; user validated successfully.
-- [x] Calendar/Mail: resolve invitations to current calendar status; reviewed Accept/Tentative/Decline and Change response with approved Calendars.ReadWrite.
-- [x] Calendar/Mail response reconciliation: current recorded RSVP, explicit superseded-request metadata, Change response for answered events, read-only refresh on return and bounded post-response confirmation. Unread mail and event version changes never imply a new response is required.
-- [ ] Teams meeting association and unified attention reconciliation: use verified calendar links/identities and avoid duplicate alerts across future surfaces.
-- [x] Files v1: own OneDrive folder browser, breadcrumbs, loaded-item sorting/pagination, explicit native downloads up to 100 MiB, browser opening, and OneDrive results in unified search. Uses existing Files.ReadWrite; mocked validation complete, manual acceptance pending. See FILES.md.
-- [x] Files display options: compact column list and Finder-style Icons grid, saved device view preference, type-specific vector icons and local loaded-item type filter. Folder-first sorting and file actions retained. Browser/Node checks pass; user accepted List/Icons, filtering and recently modified sorting November 24.
-- [x] Reviewed OneDrive uploads: choose/drop individual files, exact destination and duplicate policy, explicit confirm, acknowledged progress, partial-batch feedback and no automatic write retries. Five files / 10 MiB each / 25 MiB total; Keep both or Stop on conflict, no overwrites. Mocked acceptance complete; user confirmed a live upload November 24.
-- [ ] Files polish: Recently added sort using OneDrive createdDateTime, alongside Recently modified; clearly label sorting as loaded items until server-side sorting is implemented.
-- [ ] New Folder in the currently browsed own-drive folder: validate name, review destination, handle duplicates and uncertain results without automatic creation retries.
-- [ ] Move OneDrive files/folders to Recycle Bin with explicit confirmation, clear folder-content impact and stale-version checks. Existing Files.ReadWrite covers Graph delete; no new permission requested. No permanent deletion or automatic retries. Restore initially remains in OneDrive web.
-- [ ] Share via Email / Share via Chat from a file: open an editable local draft with a stable source link, choose recipients, review before sending. Separate link delivery from granting access; verify intended-recipient access and review any permission change. Do not create public/organization-wide links implicitly. Determine least-privilege requirements before adding scopes.
-- [ ] Files follow-ups: optional thumbnail previews; larger/resumable uploads; shared file/media collection from chats and Mail. Keep source links and access boundaries.
-- [ ] Calls: research supported native integration and permissions before defining scope.
-- [ ] Decide whether Activity adds useful signal before implementing a feed.
+## UI polish backlog
 
-## Polish and validation
-
-- [ ] Panel divider dragging selects surrounding text from the grab point onward (user reproduced December 1). Prevent text selection during resizing, preserve normal text selection afterward, and clean up on pointer release/cancel or lost capture. Check all draggable panel dividers on macOS/Windows and retain keyboard resizing.
-
-- [ ] Files search clear control: accessible × button clears the query/results and returns to the current folder, preserving view and sort preferences.
-- [ ] Consider recent Files searches: up to ten distinct search phrases, clickable to rerun, stored locally per account with a Clear history action. User suggested as future polish; not implementation scope yet.
-
-- [x] Mail presentation reset after automatic mark-as-read: explicit HTML/plain choice is scoped to message ID and survives read/unread object refreshes, without changing the default. Regression checks cover both defaults, initially read/unread messages, automatic read and manual unread. User confirmed the fix November 23; existing Mac alpha.3 DMG predates it.
-- [ ] Styled rail tooltips for hover/focus and an optional persistent navigation-label preference.
-- [ ] Consistent context menus while preserving useful native text/copy/writing tools.
-- [ ] Additional syntax languages as needed.
-- [ ] Investigate soft attachment previews separately from original uploaded bytes.
-- [ ] Recheck the reported macOS beachball; profile if it recurs.
-- [ ] Targeted manual edge cases: leave group; private/shared/cross-tenant membership; away-reply recovery. Basic presence/membership/away milestone was user-validated.
-- [ ] Manual Mail away replies: one reply per coworker across chat/mail, thread association, automated-mail suppression. Mail.Send consent is confirmed; this specific test remains outstanding.
-- [ ] Further signature rendering polish and chat-to-email edge cases; basic signature sending and received quote were user-validated, as were attachments and inline image sending.
-- [ ] Manual Mail edge cases: Inbox unread count and external Outlook read/unread synchronization, government-tenant policy, long pagination, forwarded original attachment fidelity. New mail sending, replies, draft restart and PDF save were user-validated.
-- [ ] Native macOS notification click routing and OS appearance/contrast changes. Banner delivery was user-validated; automated theme/contrast coverage passes.
-- [ ] Remaining formatted-message round-trip edge cases in channels and quoted replies; long PHP send and IDE copy were user-validated.
-- [x] Accent-matched runtime app icon, promoted by user November 23: five accent variants; macOS Dock and Windows/Linux main-window icon updates, browser favicon, saved-accent restoration. Bundle/Finder/installer icons remain unchanged. Native macOS compile and mocked appearance checks pass; user confirmed the Dock icon November 23.
+- [ ] Panel-divider drag selects surrounding text: prevent selection during drag, restore normal selection afterward, clean up release/cancel/lost capture and retain keyboard resizing. Check every divider on Mac/Windows.
+- [ ] Styled rail hover/focus tooltips and optional persistent navigation labels.
+- [ ] Consistent context menus that preserve useful native copy/text/writing tools.
+- [ ] Additional syntax languages as needed; investigate soft attachment previews separately from original bytes.
+- [ ] Profile reported Mac beachball if it recurs.
 - [ ] Looping feature showcase after core workflows settle.
-- [ ] Desktop alpha after Calendar acceptance: Windows 11 ARM64 first (two testers), macOS second (one tester), Linux deferred (tentative tester). Windows compatibility implementation and build pipeline are prepared; see WINDOWS_ALPHA.md. First ARM64 installer built and checksum verified; clean-device native acceptance remains pending; installer/clean-machine verification and Settings feedback link to GitHub Issues (implemented per user preference). Recurring editing remains deferred. New Teams meeting links are implemented in development and await manual acceptance/next agreed release; shipped alpha.2 does not include them.
 
+## Platforms — deferred work
 
-### Files development — November 24
-- [x] Recently added sorting using OneDrive creation timestamps (loaded items, folders first).
-- [x] Reviewed New folder in current own-drive folder; fail on duplicate names, no automatic retries. Manual acceptance pending.
-- [x] User confirmed manual file upload success.
-- [x] Delete to OneDrive Recycle Bin with explicit confirmation (development; manual acceptance pending).
-- [x] Share via Email / Chat with recipient access review (development; manual acceptance pending).
+- [ ] iOS build for the user’s iPhone: assess mobile UI/native compatibility and signing/provisioning, then explicitly agree to a personal-device build. No App Store release implied.
+- [ ] Linux pilot remains tentative; Windows first and Apple Silicon Mac second were the agreed testing priorities.
+- [ ] Developer ID/notarization, Windows signing and automatic updates are separate distribution decisions; existing alpha packaging does not establish these as complete.
 
-- [x] Files selection and reviewed Recycle Bin deletion for files/nonempty folders, partial outcomes and selected-descendant deduplication (development).
-- [ ] Manual Files deletion acceptance: disposable file, nonempty folder, multi-select; verify restore in OneDrive.
-- [x] User confirmed New folder creation works as expected (November 24).
+## Current development verification
 
-- [ ] Files: Move selected files/folders to another own-drive folder, with destination review and conflict handling (polish; requested November 24).
+- [x] Pilot feedback moved from GitHub to guided email drafts addressed to Jon, with category/summary/details and app version; explicit Mail review/send remains required. Manual acceptance pending.
 
-- [ ] Manual Files sharing: email and existing chat, open originals as recipient, folder contents, existing edit access preservation.
+- [ ] Manually verify Read complete message on the reported long email, Show more message through its ending, and Back to preview. Complete text stays in TAUT; HTML formatting/images remain in the bounded preview.
 
-- [ ] Manual Files sharing acceptance: send to a coworker by email and existing chat, verify recipient can open the original; verify a shared folder and existing edit access.
+- [ ] Live acceptance: Mail → Chat continuation — open email, Continue in chat, choose recipient, edit/send; preview the separate email context card, send, then follow the visible Continued in chat link and open the shared card/source email in TAUT. Implementation and mocked success/failure coverage complete. Local connections do not sync between devices.
 
-### Windows pilot feedback — November 24
-- [ ] Shared calendars — prioritize discovery/design for daily-driver use. Start with viewing existing shared calendars, clear calendar/owner labels, visibility controls and a readable combined/separate agenda. Respect private/busy-only access. Keep reminders on the user's calendar initially; shared-calendar editing/RSVP requires a separate design. Inspect Graph support and document any new scope before seeking approval; do not broaden permissions automatically.
-- [ ] Triage screenshot access using tester sender build/version and a newly sent screenshot. Recorded Windows alpha.2 (e02a507, Nov 20 13:02) predates attachment reference fix 92f6d9c (Nov 20 15:03); fix is sender-side and earlier messages are not rewritten. No new installer release authorized.
-- [ ] Compare intranet-generated Outlook signature HTML with received rendering and TAUT outgoing signatures before attributing formatting issues. Saved signatures currently accept text/Markdown, not pasted rich Outlook HTML/tables/images. Obtain representative HTML sample and expected appearance.
-- [ ] Spelling and grammar assistance (later): evaluate native/local spellcheck first; any remote text processing must be explicit and privacy-reviewed.
-- [x] Received signature screenshot triaged: [2] follows the textual website link. Current sanitizer keeps numbered references for text links and hides references for approved image-only links. No blanket removal requested or applied.
-- [x] User accepted persistent Files selection details panel.
-
-- Mail safe senders: user reaffirmed explicit user-managed trust as a later roadmap item; do not automatically allow tenant-account images. External-image controls now allow individual HTTPS raster images per open email. Future work may cover reviewed redirect handling and persisted per-email approval.
-
-- Shared calendars development November 25: mailbox-exposed calendar discovery, visibility switches, temporary Focus and context restoration implemented with existing scopes. Manual tenant discovery/acceptance next. Direct-owner calendar access and availability-only schedule discovery still require a separate permission/design decision; no Calendars.Read.Shared requested. See CALENDAR.md.
-
-- Shared calendar expansion November 25: approved Calendars.Read.Shared added; explicit person Add calendar and joined-Teams calendar discovery implemented. Manual Gaskins/IT Admin/IT Development/Library Team acceptance pending after fresh sign-in. County Store/Dashboard and non-Teams group discovery deferred; no installer build.
+- [ ] Allowed image sender list polish: searchable, bounded scrolling with sender count; Remove all with clear confirmation, suitable for 150+ entries.
+- [ ] Shared Media image-file classification: recognize image attachments such as PNG screenshots hosted in OneDrive/SharePoint in Images, with consistent Files/Images counts and no automatic download just to classify. User observed a .png under Files while Images showed 0 (December 2).

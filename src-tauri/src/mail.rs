@@ -30,6 +30,17 @@ fn route(q:&Query)->Result<String,String>{
     "/me/messages".into()
    }else{pairs.push(("$orderby","receivedDateTime desc".into()));if q.search.is_some(){"/me/messages".into()}else{format!("/me/mailFolders/{folder}/messages")}}
   },
+  "attachmentSearch"=>{
+   pairs.extend([("$select",SUMMARY.into()),("$top","25".into())]);
+   if let Some(search)=q.search.as_deref(){
+    if search.len()>500||search.chars().any(char::is_control){return Err("Search must be at most 500 characters".into());}
+   }
+   // Filename matching happens over attachment metadata in the caller. Avoid
+   // tenant-dependent KQL attachment search and filter/order combinations that
+   // Exchange can reject with HTTP 400 (InefficientFilter).
+   pairs.push(("$filter","hasAttachments eq true".into()));
+   "/me/messages".into()
+  },
   "conversation"=>{let c=id(q.conversation_id.as_deref())?;pairs.extend([("$select",SUMMARY.into()),("$top","25".into()),("$filter",format!("conversationId eq '{}'",c.replace('\'',"''")))]);"/me/messages".into()},
   "message"=>{pairs.push(("$select",format!("{SUMMARY},ccRecipients,replyTo,body")));format!("/me/messages/{}",enc(id(q.message_id.as_deref())?))},
   // contentId belongs to fileAttachment, not the base attachment collection.
@@ -101,6 +112,14 @@ pub fn attachment(message:&str,attachment:&str,permitted:bool,request:&mut dyn F
 mod tests{
  use super::*;
  fn query(collection:&str)->Query{Query{collection:collection.into(),folder:None,message_id:Some("mail-id".into()),conversation_id:Some("conv-id".into()),search:None,next:None}}
+ #[test]fn attachment_search_targets_names_without_downloading_content(){
+  let mut q=query("attachmentSearch");q.search=Some("Budget.pdf".into());
+  let path=route(&q).unwrap();let url=Url::parse(&format!("https://graph.microsoft.com/v1.0{path}")).unwrap();
+  assert_eq!(url.path(),"/v1.0/me/messages");assert_eq!(url.query_pairs().find(|(k,_)|k=="$filter").unwrap().1,"hasAttachments eq true");assert!(!url.query_pairs().any(|(k,_)|k=="$search"||k=="$orderby"));assert!(!path.contains("contentBytes"));
+  assert!(continuation(&path,"https://graph.microsoft.com/v1.0/me/messages?$search=changed&$skip=25").is_err());
+  q.search=Some(String::new());assert!(route(&q).unwrap().contains("hasAttachments"));
+  q.search=Some("x".repeat(501));assert!(route(&q).is_err());
+ }
  #[test]fn empty_search_browses_whole_mailbox_and_excludes_deleted_items(){
   let mut q=query("messages");q.search=Some(String::new());let path=route(&q).unwrap();assert!(path.starts_with("/me/messages?"));assert!(!path.contains("%24search"));assert!(path.contains("receivedDateTime"));
   let result=page(&q,true,&mut|path|Ok((200,if path.starts_with("/me/mailFolders/deleteditems?"){json!({"id":"trash"})}else{json!({"value":[{"id":"keep","parentFolderId":"sent"},{"id":"deleted","parentFolderId":"trash"}]})}))).unwrap();assert_eq!(result["value"].as_array().unwrap().len(),1);assert_eq!(result["value"][0]["id"],"keep");

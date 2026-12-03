@@ -32,3 +32,24 @@ test('shared media indexes loaded history and opens only explicitly selected res
  await expect(media.getByRole('button',{name:'Images (0)',exact:true})).toBeVisible();
  expect(graph.writes).toEqual([]);
 });
+
+test('shared media checks older pages explicitly, retains results and retries failures',async({page,graph})=>{
+ graph.messageNext['chat-alex']='older-media';
+ await signIn(page);
+ const media=page.getByRole('region',{name:'Shared media',exact:true});
+ const olderCalls=()=>graph.calls.filter(c=>c.command==='graph_messages'&&c.args.next);
+ expect(olderCalls()).toHaveLength(0);
+ await media.getByRole('button',{name:'Look further back',exact:true}).click();
+ await expect(media.getByRole('alert')).toContainText('Older messages could not be loaded');
+ graph.historyPages[JSON.stringify(['chat-alex','older-media'])]={value:[message('old-resources','<p><a href="https://example.com/older">Older project link</a></p>')],'@odata.nextLink':'last-media'};
+ await media.getByRole('button',{name:'Retry older history',exact:true}).click();
+ await media.getByRole('button',{name:'Links (1)',exact:true}).click();
+ await expect(media.getByRole('button',{name:/Older project link/})).toBeVisible();
+ graph.historyPages[JSON.stringify(['chat-alex','last-media'])]={value:[]};
+ await media.getByRole('button',{name:'Look further back',exact:true}).click();
+ await expect(media.getByText('No older history is available.',{exact:false})).toBeVisible();
+ await expect(media.getByRole('button',{name:/Older project link/})).toBeVisible();
+ expect(olderCalls()).toHaveLength(3);
+ expect(graph.calls.filter(c=>c.command==='graph_hosted_image')).toHaveLength(0);
+ expect(graph.writes).toEqual([]);
+});

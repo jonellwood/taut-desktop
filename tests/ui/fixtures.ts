@@ -188,6 +188,7 @@ export class MockGraph {
         if(q.next&&this.mailPages[q.next])return this.mailPages[q.next];
         if(q.collection==='message')await this.mailBodyGate;
         if(q.collection==='message')return this.mailMessages.find(m=>m.id===q.messageId);
+        if(q.collection==='attachmentSearch')return {value:this.mailMessages.filter(m=>(this.mailFilesByMessage[m.id]??this.mailFiles).length>0),next:null};
         if(q.collection==='attachments')return {value:this.mailFilesByMessage[q.messageId]??this.mailFiles,next:null};
         if(q.collection==='conversation')return {value:this.mailMessages.filter(m=>m.conversationId===q.conversationId),next:null};
         return this.mailPages.first??{value:q.search?this.mailMessages.filter(m=>(m.subject+' '+m.bodyPreview).toLowerCase().includes(q.search.toLowerCase())):this.mailMessages,next:null};

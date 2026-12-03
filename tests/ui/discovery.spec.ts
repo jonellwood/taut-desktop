@@ -16,7 +16,7 @@ test('unified search finds chat and mail without writes and preserves the chat d
 test('mail permission failure leaves local chat search usable and Escape closes search',async({page,graph})=>{
  await signIn(page);graph.mailPermitted=false;await page.getByRole('button',{name:'Search chats, mail, files and calendar',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Search chats, mail, files and calendar'});
  await dialog.getByRole('textbox',{name:'Search chats, mail, files and calendar',exact:true}).fill('Alex');await dialog.getByRole('button',{name:'Search',exact:true}).click();
- await expect(dialog.getByRole('alert')).toContainText('Mail.Read');await expect(dialog.locator('.result').first()).toBeVisible();
+ await expect(dialog.getByRole('alert').first()).toContainText('Mail.Read');await expect(dialog.locator('.result').first()).toBeVisible();
  await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);expect(graph.writes).toEqual([]);
 });
 
@@ -178,6 +178,37 @@ test('recent search restores filters on explicit rerun, persists and can be remo
 
 test('mail filter-only search and lone wildcard retain mailbox scope and recent filters',async({page,graph})=>{
  await signIn(page);await page.getByRole('button',{name:'Search chats, mail, files and calendar',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Search chats, mail, files and calendar'});const query=dialog.getByRole('textbox',{name:'Search chats, mail, files and calendar',exact:true});const search=dialog.getByRole('button',{name:'Search',exact:true});
- await expect(search).toBeDisabled();await query.fill('*');await expect(search).toBeDisabled();await dialog.getByLabel('Search result type').selectOption('mail');await dialog.getByLabel('Person or sender').fill('Alex');await expect(search).toBeEnabled();await search.click();await expect(dialog.getByRole('heading',{name:/Mail ·/})).toBeVisible();expect(graph.calls.filter(c=>c.command==='mail_page').at(-1)?.args.query.search).toBe('');
+ await expect(search).toBeDisabled();await query.fill('*');await expect(search).toBeDisabled();await dialog.getByLabel('Search result type').selectOption('mail');await dialog.getByLabel('Person or sender').fill('Alex');await expect(search).toBeEnabled();await search.click();await expect(dialog.getByRole('heading',{name:/Mail ·/})).toBeVisible();expect(graph.calls.filter(c=>c.command==='mail_page'&&c.args.query.collection==='messages').at(-1)?.args.query.search).toBe('');
  await dialog.getByRole('button',{name:'Clear search',exact:true}).click();await expect(dialog.locator('.recent-run')).toContainText('All matching items');await dialog.locator('.recent-run').click();await expect(query).toHaveValue('');await expect(dialog.getByLabel('Person or sender')).toHaveValue('Alex');await expect(dialog.getByRole('heading',{name:/Mail ·/})).toBeVisible();expect(graph.writes).toEqual([]);
+});
+
+test('email attachment discovery finds filenames, hides inline images and opens source without eager downloads',async({page,graph})=>{
+ graph.mailFilesByMessage[graph.mailMessages[0].id]=[{id:'budget',name:'Budget.pdf',contentType:'application/pdf',size:1200},{id:'signature',name:'Budget logo.png',contentType:'image/png',isInline:true}];
+ await signIn(page);await page.getByRole('button',{name:'Search chats, mail, files and calendar',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'Search chats, mail, files and calendar'});
+ await dialog.getByLabel('Search result type').selectOption('attachments');
+ await dialog.getByRole('textbox',{name:'Search chats, mail, files and calendar',exact:true}).fill('Budget');await dialog.getByRole('button',{name:'Search',exact:true}).click();
+ const results=dialog.getByRole('region',{name:'Email attachment results'});
+ await expect(results.getByText('Budget.pdf',{exact:true})).toBeVisible();await expect(results.getByText('Budget logo.png')).toHaveCount(0);
+ expect(graph.calls.filter(c=>c.command==='mail_attachment'||c.command==='mail_save_attachment')).toEqual([]);
+ await results.getByRole('button',{name:'Open email',exact:true}).click();await expect(dialog).toHaveCount(0);await expect(page.locator('.mail-body')).toContainText('Let me know what you think.');expect(graph.writes).toEqual([]);
+});
+
+test('attachment search applies source filters and preview/save remain explicit',async({page,graph})=>{
+ graph.mailMessages[0].receivedDateTime='2026-11-12T15:00:00Z';graph.mailMessages[0].from={emailAddress:{name:'Alex Example',address:'alex@example.test'}};
+ graph.mailFilesByMessage[graph.mailMessages[0].id]=[{id:'notes',name:'Project notes.txt',contentType:'text/plain'}];
+ await signIn(page);await page.getByRole('button',{name:'Search chats, mail, files and calendar',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Search chats, mail, files and calendar'});
+ await dialog.getByLabel('Search result type').selectOption('attachments');await dialog.getByLabel('Person or sender').fill('Alex');await dialog.getByLabel('Search from date').fill('2026-11-01');await dialog.getByLabel('Search through date').fill('2026-11-30');await dialog.getByRole('button',{name:'Search',exact:true}).click();
+ const results=dialog.getByRole('region',{name:'Email attachment results'});await expect(results.getByText('Project notes.txt',{exact:true})).toBeVisible();
+ await results.getByRole('button',{name:'Preview',exact:true}).first().click();const preview=page.getByRole('dialog',{name:'Search attachment preview'});await expect(preview).toBeVisible();await page.keyboard.press('Escape');await expect(preview).toHaveCount(0);await expect(dialog).toBeVisible();
+ await results.getByRole('button',{name:'Save',exact:true}).first().click();await expect(results.getByRole('status')).toContainText('Attachment saved.');
+ await dialog.getByRole('textbox',{name:'Search chats, mail, files and calendar',exact:true}).fill('absent-file');await dialog.getByRole('button',{name:'Search',exact:true}).click();await expect(results.getByText('Project notes.txt',{exact:true})).toHaveCount(0);await expect(results).toContainText('No matching attachments');expect(graph.writes).toEqual([]);
+});
+
+test('attachment discovery bounds metadata work and continues without downloading contents',async({page,graph})=>{
+ const original=graph.mailMessages[0];graph.mailMessages=Array.from({length:12},(_,i)=>({...original,id:`attachment-mail-${i}`}));
+ for(let i=0;i<12;i++)graph.mailFilesByMessage[`attachment-mail-${i}`]=[{id:`file-${i}`,name:`Budget ${i}.pdf`,contentType:'application/pdf'}];
+ await signIn(page);await page.getByRole('button',{name:'Search chats, mail, files and calendar',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Search chats, mail, files and calendar'});
+ await dialog.getByLabel('Search result type').selectOption('attachments');await dialog.getByRole('textbox',{name:'Search chats, mail, files and calendar',exact:true}).fill('Budget');await dialog.getByRole('button',{name:'Search',exact:true}).click();
+ const results=dialog.getByRole('region',{name:'Email attachment results'});await expect(results.locator('article')).toHaveCount(10);await results.getByRole('button',{name:'Search more email attachments'}).click();await expect(results.locator('article')).toHaveCount(12);await expect(results.getByRole('button',{name:'Search more email attachments'})).toHaveCount(0);expect(graph.calls.filter(c=>c.command==='mail_attachment')).toEqual([]);expect(graph.writes).toEqual([]);
 });

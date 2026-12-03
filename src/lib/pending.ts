@@ -20,7 +20,7 @@ export function pendingGroupConversation(users:{id:string;displayName?:string}[]
 }
 export type GroupCreation={recipients:string[];topic:string;onUnconfirmed?:()=>void};
 export type GraphInvoke = <T>(command:string,args:Record<string,unknown>)=>Promise<T>;
-export async function submitMessage(invoke:GraphInvoke,chatId:string,recipient:string|undefined,ownId:string,text:string,onCreated:(id:string)=>void,prepare?:(chatId:string)=>Promise<string[]>,group?:GroupCreation,formatted=false){
+export async function submitMessage(invoke:GraphInvoke,chatId:string,recipient:string|undefined,ownId:string,text:string,onCreated:(id:string)=>void,prepare?:(chatId:string)=>Promise<string[]>,group?:GroupCreation,formatted=false,onSent?:(chatId:string,messageId:string)=>void){
  const content=text.trim();
  const options=formatted?{formatted:true}:{};
  const sizeError=messageSizeError(content,formatted);if(sizeError)throw Error(sizeError);
@@ -48,12 +48,15 @@ export async function submitMessage(invoke:GraphInvoke,chatId:string,recipient:s
  }
  const ids=prepare?await prepare(chatId):[];
  if(prepare && !ids.length)throw Error('No attachments are ready. Your draft is saved.');
+ let sentId='';
  try{
   const message=ids.length?await invoke<{id:string}>('graph_send_attachments',{chatId,text:content,ids,...options}):await invoke<{id:string}>('graph_send_message',{chatId,text:content,...options});
   if(!message.id)throw Error('No message identifier returned.');
+  sentId=message.id;
  }catch{
   throw Error(`Message delivery was not confirmed. The conversation may exist and the message may have arrived.${ids.length?' Files may already be uploaded and shared.':''} Your draft is saved. Check Teams or refresh before explicitly retrying.`);
  }
+ onSent?.(chatId,sentId);
  return chatId;
 }
 

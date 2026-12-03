@@ -334,3 +334,42 @@ Validation: frontend production build and mocked group selection/cancel/local-dr
 
 ### December 2 — Search acceptance and development checkpoint
 User confirmed automatic bounded chat-history search responded as expected and requested committing the development batch. Shared Media beyond loaded chat history is the next approved feature. No installer release requested.
+
+### December 2 — Shared Media older-history collection
+After search acceptance, committed the development checkpoint as 94584ec. User approved Shared Media beyond loaded history. Added an explicit one-page Look further back action in Conversation details, using existing source-scoped history paging/merge/viewport preservation. Categories update as older messages arrive; failed reads retain results and expose retry, cursor exhaustion is explicit, and resource bytes load only on selection. No new Graph scopes or automated Microsoft writes; no installer build.
+
+Validation: frontend build, UI TypeScript and six mocked Shared Media checks across Chromium/WebKit passed, including explicit paging, failure/retry, retained links and no eager image downloads. Manual acceptance pending.
+
+### December 2 — Shared Media accepted
+User confirmed all Shared Media older-history tests worked as expected. Manual acceptance complete; roadmap updated. Development changes remain queued; no installer release requested.
+
+### December 2 — Roadmap reconciled
+Replaced the stale November 22 roadmap/checkpoint and duplicate development lists with a December 2 snapshot. Recorded user-accepted milestones separately from narrow remaining verification, preserved future ideas and deferred platform/permission work, and identified post-alpha.5 development changes. ROADMAP_COMPLETED.md remains historical; TODO.md is the sole active backlog. No new implementation priority, commit, push or installer was authorized by this reconciliation.
+
+### December 2 — Complete email text reading
+User approved addressing long email truncation before unified attachment discovery. MailBody now offers Read complete message for shortened HTML/long plain text, uses the full existing Graph body and incremental 100k-character display, and allows returning to the bounded preview. Iterative inert text extraction retains nested text and link destinations without loading resources. Removed generic Outlook-only long-message warning. Full HTML remains bounded by existing safety limits. No backend/scope change or installer build. Manual acceptance pending.
+Validation: frontend production build passed (existing warnings), UI TypeScript and whitespace checks passed, all 64 mocked mail browser regressions passed across Chromium/WebKit. Eight focused checks passed again after adding deep-nesting recovery and return-to-preview coverage. No real Microsoft writes.
+
+### December 2 — Email attachment discovery
+User approved the next discovery step. Added MailAttachmentSearch and mail_page attachmentSearch using existing Mail.Read. All attachment queries use hasAttachments without server sorting; filenames are matched locally to avoid HTTP 400 query compatibility failures. Metadata is bounded to one message page and ten attachment pages per click, with retained continuations/retries and inline images excluded. Results retain source email identity and use existing explicit preview/save actions; search never downloads contents. A reactive search generation resets component state and prevents stale results. Existing OneDrive results remain separate; message file references are future work.
+Validation: 17 Rust mail tests, all 40 mocked Chromium/WebKit discovery checks plus two bounded-continuation checks, frontend production build, UI TypeScript and diff whitespace checks passed. No real Microsoft mutations or installer build. Manual acceptance pending. Prior complete-message reader was user-accepted (Perfect / killer feature).
+
+## Mail → Chat continuation (December 2, 2026)
+Implemented Continue in chat using the existing local recipient/draft flow; bounded email context preserves existing drafts. Confirmed sends save an account/device-local association to the exact returned chat message ID, shown under source email Message details. No Outlook reply-state mutation. Existing partial-create/send failure handling retains origin through retry. Mock validation: 13 helper/pending tests, 4 Chromium/WebKit integration tests, production web build (0 errors; existing warnings). No real Microsoft mutations, installer workflow, commit or push performed for this step. Live acceptance pending.
+
+### December 2 — Compact shared email cards
+Revised Mail → Chat continuation after user feedback: reply text stays separate from a previewable/removable email context card. Sent messages carry a bounded 6,000-character plain-text snapshot, rendered as a subject card opening in TAUT's right details panel; Teams retains readable text. No raw OWA URL or mailbox access is shared. Confirmed-send connections appear above collapsed Message details; sender-local associations enable Open source email in TAUT. Shared panels are scoped to account/chat and cleared when switching chats. Live acceptance of revised flow pending.
+Validation: all 128 unit tests, four mocked Chromium/WebKit success/failure/navigation checks, production frontend build and UI TypeScript passed; existing build warnings remain. No real Microsoft mutations, installer workflow, commit or push.
+
+### December 2 — Continuation draft and card reload safeguards
+User reported an apparent immediate send on recipient selection and a compact email card reverting to full text later. Current recipient selection/open-draft paths are local; no immediate-send reproduction in mocks. Added a send guard while the recipient dialog is open and require a reply edit after attaching email context, preserving existing drafts without allowing accidental submission of them. Draft card explicitly instructs writing a reply then Send. Snapshot parser now accepts CRLF/CR and paragraph spacing in metadata, so normalized Graph responses retain the compact card. Regression covers recipient selection, Enter with an untouched saved draft, deliberate send, second message, refreshed CRLF text response, source navigation and send failure. No real Microsoft writes, installer, commit or push.
+
+Follow-up: styled the continuation banner as a spaced context card; original sender is preselected locally when resolved, removable, and retained when switching to group selection. Parser also handles Teams HTML paragraph gaps after refresh. Allowed-image-sender list search, bounded layout/count and confirmed Remove All are queued in TODO polish. Verified 130 unit tests and four mocked Chromium/WebKit continuation success/failure checks, including sender/group selection, explicit-send guard, paragraph-normalized reload and exact-message navigation. Frontend build passed with existing warnings. Live acceptance pending.
+
+User subsequently confirmed the updated continuation behavior and UI worked as expected. Added Shared Media image-file classification/count consistency to polish after a OneDrive-hosted PNG appeared under Files with Images (0). No implementation change for that polish item yet.
+
+## 2026-12-02 — Pilot feedback email and tester priorities
+- Replaced Settings → Feedback GitHub issue link with guided category, summary, and details fields. Creates a local editable Mail draft to jon.ellwood@berkeleycountysc.gov with category in subject and app version in body. Normal explicit review/send required; no automatic send or external navigation.
+- TODO records Outlook signature paste fidelity as pilot priority, separate reply/forward signature, self-chat for Teams mobile handoff, and a future universal file drop destination chooser. These signature/self-chat/drop changes are roadmap items, not implemented here.
+- Verified: 129 unit tests passed; frontend build and UI typecheck passed (existing Svelte/chunk warnings); mocked feedback UI passed Chromium and WebKit. No live Microsoft 365 mutations or installer builds. Manual feedback acceptance pending.
+- Previous alpha distribution docs describe the shipped GitHub feedback route; this email route is queued for the next agreed release.
