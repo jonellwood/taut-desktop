@@ -53,3 +53,28 @@ test('shared media checks older pages explicitly, retains results and retries fa
  expect(graph.calls.filter(c=>c.command==='graph_hosted_image')).toHaveLength(0);
  expect(graph.writes).toEqual([]);
 });
+
+
+test('shared image files belong to Images without eager downloads or duplicate links',async({page,graph})=>{
+ const url='https://example.sharepoint.com/Documents/screenshot.PNG?download=1';
+ const shared=message('image-file','<p><a href="'+url+'">Screenshot</a></p><img src="../hostedContents/image-1/$value"/>');
+ shared.attachments=[
+  {id:'png',name:'Screenshot.PNG',contentType:'reference',contentUrl:url},
+  {id:'duplicate',name:'Screenshot.PNG',contentType:'reference',contentUrl:url},
+  {id:'zip',name:'Archive.zip',contentType:'reference',contentUrl:'https://example.sharepoint.com/archive.zip'},
+  {id:'pdf',name:'Guide.pdf',contentType:'reference',contentUrl:'https://example.sharepoint.com/guide.pdf'},
+ ];
+ graph.messages['chat-alex']=[shared];
+ await signIn(page);
+ const media=page.getByRole('region',{name:'Shared media',exact:true});
+ await expect(media.getByRole('button',{name:'Images (2)',exact:true})).toBeVisible();
+ await expect(media.getByRole('button',{name:'Files (2)',exact:true})).toBeVisible();
+ await expect(media.getByRole('button',{name:'Links (0)',exact:true})).toBeVisible();
+ expect(graph.calls.filter(c=>c.command==='graph_hosted_image'||c.command==='plugin:opener|open_url')).toHaveLength(0);
+ await media.getByRole('button',{name:/Screenshot.PNG/}).click();
+ await expect.poll(()=>graph.calls.filter(c=>c.command==='plugin:opener|open_url').length).toBe(1);
+ await media.getByRole('button',{name:'Files (2)',exact:true}).click();
+ await expect(media.getByRole('button',{name:/Screenshot.PNG/})).toHaveCount(0);
+ await expect(media.locator('.shared-item')).toHaveCount(2);
+ expect(graph.writes).toEqual([]);
+});

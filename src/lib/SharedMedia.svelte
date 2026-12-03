@@ -15,7 +15,7 @@
  <div class="media-tabs" aria-label="Media categories">{#each ['images','files','links'] as category}<button aria-pressed={tab===category} onclick={()=>{tab=category as typeof tab;limit=12;error='';}}>{category[0].toUpperCase()+category.slice(1)} ({media[category as typeof tab].length})</button>{/each}</div>
  <div class="media-list">
  {#each items.slice(0,limit) as item (item.key)}
-  <button class="shared-item" disabled={busy===item.key} onclick={()=>item.imageId?view(item.messageId,item.imageId,item.key):tab==='files'?onFile(item.url!):onLink(item.url!)} title={item.url??item.name}>
+  <button class="shared-item" disabled={busy===item.key} onclick={()=>item.imageId?view(item.messageId,item.imageId,item.key):tab==='links'?onLink(item.url!):onFile(item.url!)} title={item.url??item.name}>
    <span>{busy===item.key?'Loading image…':item.name}</span><small>{item.time}</small>{#if item.url}<small>{new URL(item.url).hostname}</small>{/if}
   </button>
  {#if tab==='files'&&ownId&&chatId&&/\.pdf$/i.test(item.name)}{@const file=messages.find(m=>m.id===item.messageId)?.attachments?.find(a=>a.url===item.url)}{#if file}<FilePdfButton {ownId} {chatId} messageId={item.messageId} reference={file.id} name={file.name}/>{/if}{/if}

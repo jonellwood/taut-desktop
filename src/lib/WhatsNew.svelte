@@ -1,20 +1,20 @@
 <script lang="ts">
- import {CalendarDays,Files,FileSearch,Pin,Bell,X} from 'lucide-svelte';
+ import {NotebookPen,Search,Mail,MessagesSquare,MessageSquareHeart,X} from 'lucide-svelte';
  import {version} from '../../package.json';
  let {onClose}:{onClose:()=>void}=$props();
  const highlights=[
-  {icon:CalendarDays,title:'Your calendars, together.',text:'Bring shared and Team calendars into My view, or Focus on one without losing your place. Switch between Cards and Agenda, and pick dates from the month navigator.'},
-  {icon:Files,title:'OneDrive, right here.',text:'Find files with unified search, browse with file-type icons, upload documents, create folders, and share selected items through chat or email.'},
-  {icon:FileSearch,title:'A closer look at PDFs.',text:'Read PDFs inside Mail, chat and Files. Turn pages, zoom in, and save the original without leaving your workspace.'},
-  {icon:Pin,title:'Mail that stays within reach.',text:'Pin email conversations, filter read and unread, and keep links visible in plain text. Choose whose images load automatically in Mail settings.'},
-  {icon:Bell,title:'A little help keeping time.',text:'Meeting reminders have their own TAUT cards, with Snooze, Dismiss and Open meeting. Choose their position and size, then preview them in Settings.'}
+  {icon:NotebookPen,title:'Make room on My Desk.',text:'A personal place for notes, screenshots and files. Drop something in, pin what matters, and find it again. Everything stays on this device; My Desk does not sync to Microsoft or your other devices.'},
+  {icon:Search,title:'Find your signal, across your workspace.',text:'Search Mail, files, chats, channels and accessible calendars. Narrow by person or dates, search without a phrase, and look further back in chat history. Jump straight to the matching message.'},
+  {icon:Mail,title:'Your signature, your way.',text:'Paste your formatted signature and preview it before sending. Choose a separate signature for replies and forwards, or keep using your main signature.'},
+  {icon:MessagesSquare,title:'Carry the conversation into chat.',text:'Continue an email in chat with your own reply and a compact shared-email card. Open its context in the details panel, and return to the exact chat message from the source email.'},
+  {icon:MessageSquareHeart,title:'Feedback without another account.',text:'Tell us about a bug, an idea or something confusing from Settings → Feedback. TAUT prepares an editable email draft for you to review and send.'}
  ];
  function open(node:HTMLDialogElement){const previous=document.activeElement as HTMLElement|null;node.showModal();node.querySelector<HTMLButtonElement>('[data-close]')?.focus();return{destroy(){node.close();if(previous?.isConnected)previous.focus({preventScroll:true});}};}
 </script>
 <dialog use:open aria-label="What’s new in TAUT" oncancel={e=>{e.preventDefault();onClose();}}>
  <header><div><span class="eyebrow">TAUT / WHAT’S NEW · {version}</span><h1>A little more room to work.</h1><p>Your feedback is shaping TAUT. Here’s what’s new in this alpha.</p></div><button data-close aria-label="Close what’s new" onclick={onClose}><X size={20}/></button></header>
  <div class="highlights">{#each highlights as item}<article><span class="icon"><item.icon size={23}/></span><div><h2>{item.title}</h2><p>{item.text}</p></div></article>{/each}
- <p class="connection-note">Shared calendars and chat PDF previews may need a fresh sign-in after your administrator approves the updated permissions. Some Team calendars may remain unavailable.</p></div>
+ <p class="connection-note">My Desk files are local copies. Keep important originals or backups elsewhere before removing app data or changing devices.</p></div>
  <footer><span>Find this again in Settings → What’s new.</span><button class="primary" onclick={onClose}>Let’s get back to it</button></footer>
 </dialog>
 <style>

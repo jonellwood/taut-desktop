@@ -3,7 +3,7 @@
  import {version as releaseVersion} from '../package.json';
  import FilePdfButton from './lib/FilePdfButton.svelte';
  import { tick, onMount } from 'svelte';
- import { MessageCircle, Bell, Users, Phone, Files, Settings, Search, Command, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Send, SquarePen, Paperclip, Smile, MoreHorizontal, Video, X, Check, UserPlus, UserMinus, PencilLine, LogIn, Trash2, Undo2, EyeOff, Eye, ChevronRight, Moon, Sun, LayoutPanelTop, LogOut, PanelLeft, PanelRight, Scan, Pin, PinOff, Building2, MessagesSquare, Mail, CalendarDays } from 'lucide-svelte';
+ import { NotebookPen, MessageCircle, Bell, Users, Phone, Files, Settings, Search, Command, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Send, SquarePen, Paperclip, Smile, MoreHorizontal, Video, X, Check, UserPlus, UserMinus, PencilLine, LogIn, Trash2, Undo2, EyeOff, Eye, ChevronRight, Moon, Sun, LayoutPanelTop, LogOut, PanelLeft, PanelRight, Scan, Pin, PinOff, Building2, MessagesSquare, Mail, CalendarDays } from 'lucide-svelte';
  import { existingChat, pendingConversation, pendingGroupConversation, submitMessage, isUserMessage } from './lib/pending';
  import {attachmentInput} from './lib/attachment-input';
  import { validateFiles, fileBase64, fileSize, type StagedFile } from './lib/attachments';
@@ -23,6 +23,7 @@
  import {quotedMessageIds,chatReplies} from './lib/chat-threads';
  import TeamsWorkspace from './lib/TeamsWorkspace.svelte';
  import FilesWorkspace from './lib/FilesWorkspace.svelte';
+ import MyDesk from './lib/MyDesk.svelte';
  import type {DriveItem} from './lib/files';
  let fileTarget:DriveItem|null=$state(null),fileNavigation=$state(0);
  import Discovery from './lib/Discovery.svelte';
@@ -381,7 +382,7 @@
  }
  function closePinMenu(event:MouseEvent){if(event.target instanceof Element&&!event.target.closest('.conversation-options,.pin-menu'))pinMenuId=null;}
  let filtered=$derived(chats.filter(c=>Boolean(c.hidden)===showHidden&&c.name.toLowerCase().includes(search.toLowerCase())));
- const nav=[{id:'chats',icon:MessageCircle,label:'Chats'},{id:'teams',icon:Building2,label:'Teams and Channels'},{id:'mail',icon:Mail,label:'Mail'},{id:'calendar',icon:CalendarDays,label:'Calendar'},{id:'activity',icon:Bell,label:'Activity'},{id:'people',icon:Users,label:'People'},{id:'calls',icon:Phone,label:'Calls'},{id:'files',icon:Files,label:'Files'}] as const;
+ const nav=[{id:'chats',icon:MessageCircle,label:'Chats'},{id:'teams',icon:Building2,label:'Teams and Channels'},{id:'mail',icon:Mail,label:'Mail'},{id:'calendar',icon:CalendarDays,label:'Calendar'},{id:'activity',icon:Bell,label:'Activity'},{id:'people',icon:Users,label:'People'},{id:'calls',icon:Phone,label:'Calls'},{id:'files',icon:Files,label:'Files'},{id:'desk',icon:NotebookPen,label:'My Desk'}] as const;
  const commands=[
  {label:'Search chats, mail, files and calendar',hint:'Discovery',run:()=>discoveryOpen=true},
  {label:'Go to Chats',hint:'Workspace',run:()=>mode='chats'},
@@ -1133,8 +1134,8 @@
 <svelte:window onclick={closePinMenu} onkeydown={keys} onfocus={windowFocused}/>
 <div use:attachmentInput={{enabled:canStageFiles,onFiles:files=>{void stageFiles(files)},onError:message=>attachmentInputNotice=message,onDrag:active=>fileDragActive=active}} class="app" class:dense style={`--sidebar-width:${sidebarWidth}px`}>
  <div class="layout-bar"><span class="layout-caption">TAUT <span>/ YOUR WORKSPACE</span></span><button type="button" class="unified-search-launch" disabled={!isLive} aria-label="Search chats, mail, files and calendar" onclick={()=>discoveryOpen=true}><Search size={16}/><span>Search chats, mail, files and calendar</span></button><div class="layout-controls" role="toolbar" aria-label="Workspace layout">
-  <button type="button" aria-label="Toggle conversation sidebar" disabled={mode==='files'} aria-pressed={sidebarOpen} title="Conversation sidebar" onclick={()=>sidebarOpen=!sidebarOpen}><PanelLeft size={17}/></button>
-  <button type="button" aria-label="Toggle details panel" aria-pressed={detailsOpen&&(mode==='calendar'&&calendarDetailsAvailable||mode==='mail'&&mailDetailsAvailable||mode==='teams'||mode==='people'||mode==='files'||mode==='chats'&&selected.id!=='empty')} disabled={mode==='calendar'?!calendarDetailsAvailable:mode==='mail'?!mailDetailsAvailable:mode!=='files'&&mode!=='teams'&&mode!=='people'&&(mode!=='chats'||selected.id==='empty')} title={mode==='files'?'Files selection details':mode==='calendar'?'Calendar event details':mode==='mail'?'Mail conversation details and shared media':mode==='people'?'Coworker shared connections':mode==='teams'?'Channel details or reply thread':mode==='chats'&&selected.id!=='empty'?'Conversation details':'Choose a conversation to show details'} onclick={()=>detailsOpen=!detailsOpen}><PanelRight size={17}/></button>
+  <button type="button" aria-label="Toggle conversation sidebar" disabled={mode==='files'||mode==='desk'} aria-pressed={sidebarOpen} title="Conversation sidebar" onclick={()=>sidebarOpen=!sidebarOpen}><PanelLeft size={17}/></button>
+  <button type="button" aria-label="Toggle details panel" aria-pressed={detailsOpen&&(mode==='calendar'&&calendarDetailsAvailable||mode==='mail'&&mailDetailsAvailable||mode==='teams'||mode==='people'||mode==='files'||mode==='desk'||mode==='chats'&&selected.id!=='empty')} disabled={mode==='calendar'?!calendarDetailsAvailable:mode==='mail'?!mailDetailsAvailable:mode!=='files'&&mode!=='desk'&&mode!=='teams'&&mode!=='people'&&(mode!=='chats'||selected.id==='empty')} title={mode==='desk'?'My Desk item details':mode==='files'?'Files selection details':mode==='calendar'?'Calendar event details':mode==='mail'?'Mail conversation details and shared media':mode==='people'?'Coworker shared connections':mode==='teams'?'Channel details or reply thread':mode==='chats'&&selected.id!=='empty'?'Conversation details':'Choose a conversation to show details'} onclick={()=>detailsOpen=!detailsOpen}><PanelRight size={17}/></button>
   <span class="layout-divider"></span>
   <button type="button" aria-label="Focus mode" aria-pressed={focusMode} title={focusMode?'Exit focus mode · restore panels':'Focus mode · hide both panels'} onclick={toggleFocus}><Scan size={17}/></button>
  </div></div>
@@ -1152,7 +1153,7 @@
    <button class="my-avatar" aria-label="Your status and preferences" disabled={!isLive} onclick={()=>{settingsPage='Presence & status';settingsOpen=true}} title={signedInName?`${signedInName} · ${userPresence(ownId).label}`:"Not signed in"}>{signedInName? signedInName[0]:"—"}{#if isLive}<i class="own-presence-dot" style:background={userPresence(ownId).color} aria-hidden="true"></i>{/if}</button>
   </div>
  </aside>
- {#if sidebarOpen&&mode!=='files'&&mode!=='calendar'&&mode!=='teams'&&mode!=='mail'&&mode!=='people'}
+ {#if sidebarOpen&&mode!=='files'&&mode!=='desk'&&mode!=='calendar'&&mode!=='teams'&&mode!=='mail'&&mode!=='people'}
  <aside class="sidebar" aria-label="Conversations">
   <div class="sidebar-head"><div><div class="eyebrow">WORKSPACE</div><h1>{mode==='chats'?'Messages':nav.find(n=>n.id===mode)?.label}</h1></div><div class="sidebar-head-actions">{#if mode==='chats'}<button class="small-button" title="New conversation" aria-label="New conversation" disabled={!isLive||authBusy} onclick={openNewChat}><SquarePen size={18}/></button>{/if}<button class="small-button" aria-label="Collapse sidebar" title="Collapse sidebar" onclick={()=>sidebarOpen=false}><PanelLeftClose size={18}/></button></div></div>
   {#if mode==='chats'}
@@ -1172,6 +1173,7 @@
   {#if mode==='teams'}{#key `${ownId}:${channelNavigation}`}<TeamsWorkspace onSearchConsumed={()=>channelSearchTarget=null} searchTarget={channelSearchTarget} presencePermitted={collaboration.readPresence} onCloseDetails={()=>detailsOpen=false} drafts={channelDrafts} sendBusy={sendBusy} onSendBusy={(busy)=>sendBusy=busy} {isLive} {ownId} {sidebarOpen} {detailsOpen} {authBusy} onSignIn={signIn} onSignOut={signOut} onThreadOpen={()=>detailsOpen=true}/>{/key}
   {:else if mode==='calendar'}{#key `${ownId}:${isLive}:${calendarNavigation}`}<CalendarWorkspace initialEvent={calendarTarget?.ownId===ownId?calendarTarget.event:null} onNavigationHandled={()=>calendarTarget=null} {ownId} {isLive} {sidebarOpen} {detailsOpen} onOpenDetails={()=>detailsOpen=true} onDetailsAvailable={value=>calendarDetailsAvailable=value} onCloseDetails={()=>detailsOpen=false} onSignIn={signIn}/>{/key}
   {:else if mode==='mail'}{#key `${ownId}:${isLive}:${mailNavigation}`}<MailWorkspace onContinueChat={continueEmailInChat} onOpenChat={(chatId,messageId)=>{void discoverChat(chatId,messageId,true).catch(()=>{sendError="That chat message is unavailable. Refresh Chats and try again.";});}} inboxUnread={mailCount} unreadStale={mailCountStale} syncRevision={mailSync} onMailboxChanged={()=>mailCountRefresh++} onOpenCalendar={event=>{calendarTarget={ownId,event};sidebarOpen=true;detailsOpen=true;mode='calendar';}} readDelay={mailReadDelay} {detailsOpen} onDetails={open=>detailsOpen=open} onDetailsAvailable={value=>mailDetailsAvailable=value} {ownId} {ownMailAddresses} defaultPresentation={mailPresentation} initialDraft={chatEmailDraft} onRecipientHandled={()=>{mailRecipient='';chatEmailDraft=null;}} initialRecipient={mailRecipient} initialMessage={mailOpen} {isLive} {sidebarOpen} {authBusy} onSidebar={open=>sidebarOpen=open} onSignIn={signIn}/>{/key}
+  {:else if mode==='desk'}<MyDesk {detailsOpen} onShowDetails={()=>detailsOpen=true} onCloseDetails={()=>detailsOpen=false}/>
   {:else if mode==='files'}{#key `${ownId}:${isLive}:${fileNavigation}`}<FilesWorkspace {ownId} {isLive} {detailsOpen} onShowDetails={()=>detailsOpen=true} chats={chats.filter(chat=>chat.id!=='empty'&&!chat.id.startsWith('pending:')&&!chat.hidden).map(chat=>({id:chat.id,name:chat.name}))} initialItem={fileTarget} onNavigationHandled={()=>fileTarget=null}/>{/key}
   {:else if mode==='people'}{#key `${ownId}:${isLive}`}<PeopleWorkspace {isLive} {ownId} {sidebarOpen} {detailsOpen} connections={chats} members={Object.fromEntries(knownChats.map(chat=>[chat.id,(chat.members??[]).map(member=>member.userId??'')]))} onOpenChat={id=>{mode='chats';void discoverChat(id,'');}} onOpenMail={discoverMail} presencePermitted={collaboration.readPresence} onChat={peopleChat} onEmail={peopleEmail} onSignIn={signIn}/>{/key}
   {:else if mode==='chats'}

@@ -16,7 +16,7 @@
  import MailBody from './MailBody.svelte';
  import MailComposer from './MailComposer.svelte';
  import {draftKey,newMailDraft,responseDraft,restoreDrafts,type MailDraft} from './mail-drafts';
- import {signatureFor} from './mail-signature';
+ import {signatureSnapshot} from './mail-signature';
  import {removeMailFile} from './mail-attachments';
  import {fileSize} from './attachments';
  import {scrollAnchor} from './mail-sync';
@@ -86,8 +86,8 @@
  function saveDraft(d:MailDraft){
   try{const current=restoreDrafts(localStorage.getItem(draftKey(draftAccount)));const next=[d,...current.filter(row=>row.id!==d.id)];const serialized=JSON.stringify(next);if(next.length>20||new TextEncoder().encode(serialized).length>2000000)throw Error();localStorage.setItem(draftKey(draftAccount),serialized);drafts=next;draftNotice='';return true;}catch{draftNotice='Local draft storage is unavailable or full. Keep this window open and copy your text before leaving.';drafts=[d,...drafts.filter(row=>row.id!==d.id)];return false;}
  }
- function respond(id:string,action:'reply'|'replyAll'|'forward'){const original=bodies[id];if(!original)return;const existing=drafts.find(d=>d.sourceId===id&&d.action===action);if(existing){composing=existing.id;return;}const d={...responseDraft(original,action,ownMailAddresses),signature:signatureFor(draftAccount,action)};if(saveDraft(d))composing=d.id;}
- function newDraft(){const d={...newMailDraft(),signature:signatureFor(draftAccount)};saveDraft(d);composing=d.id;}
+ function respond(id:string,action:'reply'|'replyAll'|'forward'){const original=bodies[id];if(!original)return;const existing=drafts.find(d=>d.sourceId===id&&d.action===action);if(existing){composing=existing.id;return;}const d={...responseDraft(original,action,ownMailAddresses),...signatureSnapshot(draftAccount,action)};if(saveDraft(d))composing=d.id;}
+ function newDraft(){const d={...newMailDraft(),...signatureSnapshot(draftAccount)};saveDraft(d);composing=d.id;}
  function removeDraft(id:string){try{const stored=restoreDrafts(localStorage.getItem(draftKey(draftAccount)));const removed=stored.find(d=>d.id===id);const next=stored.filter(d=>d.id!==id);localStorage.setItem(draftKey(draftAccount),JSON.stringify(next));drafts=next;composing='';for(const file of removed?.attachments??[])void removeMailFile(draftAccount,id,file.id).catch(()=>{});return true;}catch{draftNotice='Draft could not be removed from local storage.';return false;}}
  let sentRefresh:ReturnType<typeof setTimeout>|undefined;
  function cancelSentRefresh(){clearTimeout(sentRefresh);sentRefresh=undefined;}
@@ -117,7 +117,7 @@
 
  const query=()=>({collection:'messages',folder,search:applied||null});
  const page=<T,>(query:Record<string,unknown>)=>invoke<MailPage<T>>('mail_page',{query});
- async function start(){loadPins();try{drafts=restoreDrafts(localStorage.getItem(draftKey(draftAccount)));}catch{draftNotice='Local draft storage is unavailable.';}void invoke<boolean>('mail_write_permission').then(value=>{if(alive)canWrite=value;}).catch(()=>{});void invoke<boolean>('mail_send_permission').then(value=>{if(alive)canSend=value;}).catch(()=>{});checking=true;error='';try{const allowed=await invoke<boolean>('mail_permission');if(!alive)return;permitted=allowed;if(allowed){await load();if(alive&&initialMessage)await choose(initialMessage);if(alive&&initialDraft){const d={...initialDraft,signature:signatureFor(draftAccount)};if(saveDraft(d)){composing=d.id;onRecipientHandled();}}else if(alive&&initialRecipient){const d={...newMailDraft(),signature:signatureFor(draftAccount)};d.to=initialRecipient;if(saveDraft(d)){composing=d.id;onRecipientHandled();}}}}catch(e){if(alive)error=String(e);}finally{if(alive)checking=false;}}
+ async function start(){loadPins();try{drafts=restoreDrafts(localStorage.getItem(draftKey(draftAccount)));}catch{draftNotice='Local draft storage is unavailable.';}void invoke<boolean>('mail_write_permission').then(value=>{if(alive)canWrite=value;}).catch(()=>{});void invoke<boolean>('mail_send_permission').then(value=>{if(alive)canSend=value;}).catch(()=>{});checking=true;error='';try{const allowed=await invoke<boolean>('mail_permission');if(!alive)return;permitted=allowed;if(allowed){await load();if(alive&&initialMessage)await choose(initialMessage);if(alive&&initialDraft){const d={...initialDraft,...signatureSnapshot(draftAccount)};if(saveDraft(d)){composing=d.id;onRecipientHandled();}}else if(alive&&initialRecipient){const d={...newMailDraft(),...signatureSnapshot(draftAccount)};d.to=initialRecipient;if(saveDraft(d)){composing=d.id;onRecipientHandled();}}}}catch(e){if(alive)error=String(e);}finally{if(alive)checking=false;}}
  async function load(more=false){if(loading||!permitted)return;const serial=++listSerial;loading=true;error='';try{const result=await page<MailMessage>({...query(),next:more?next:null});if(!alive||serial!==listSerial)return;rows=more?mergeMail(rows,result.value):result.value;listPaged=more;next=result.next;applyReadStates(result.value);syncNotice='';if(!more)meetingRefresh++;}catch(e){if(alive&&serial===listSerial)error=String(e);}finally{if(alive&&serial===listSerial)loading=false;}}
  async function folderChange(value:string){composing='';++listSerial;loading=false;folder=value;search='';applied='';rows=[];next=null;clearSelection();await load();}
  async function submitSearch(){if(search.trim()===applied&&rows.length)return;applied=search.trim();++listSerial;loading=false;rows=[];next=null;clearSelection();await load();}

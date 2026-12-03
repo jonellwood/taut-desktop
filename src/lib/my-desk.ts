@@ -1,0 +1,7 @@
+export type DeskItem={id:string;kind:'note'|'file';name:string;text:string;size:number;type:string;created:number;pinned:boolean};
+const request=<T>(r:IDBRequest<T>)=>new Promise<T>((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+let database:Promise<IDBDatabase>;
+function db(){return database??=new Promise((resolve,reject)=>{const r=indexedDB.open('taut-my-desk',1);r.onupgradeneeded=()=>{r.result.createObjectStore('items',{keyPath:'id'});r.result.createObjectStore('bytes');};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+export async function deskList(){const d=await db();return (await request(d.transaction('items').objectStore('items').getAll()) as DeskItem[]).sort((a,b)=>b.created-a.created);}
+export async function deskWrite(item:DeskItem,bytes?:Blob,remove=false){const stored=bytes?{buffer:await bytes.arrayBuffer(),type:bytes.type}:undefined;const d=await db();await new Promise<void>((resolve,reject)=>{const t=d.transaction(['items','bytes'],'readwrite');t.oncomplete=()=>resolve();t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error);if(remove){t.objectStore('items').delete(item.id);t.objectStore('bytes').delete(item.id);}else{t.objectStore('items').put({...item});if(stored)t.objectStore('bytes').put(stored,item.id);}});}
+export async function deskBytes(id:string){const d=await db();const stored=await request(d.transaction('bytes').objectStore('bytes').get(id));return stored?new Blob([stored.buffer],{type:stored.type}):undefined;}

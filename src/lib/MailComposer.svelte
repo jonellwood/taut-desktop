@@ -1,9 +1,10 @@
 <script lang="ts">
  import MailConfirm from './MailConfirm.svelte';
  import MailRecipient from './MailRecipient.svelte';
+ import SignaturePreview from './SignaturePreview.svelte';
  import MessageBody from './MessageBody.svelte';
  import {formatDraft} from './compose-format';
- import {readSignature} from './mail-signature';
+ import {signatureSnapshot} from './mail-signature';
  import {tick,onDestroy} from 'svelte';
  import {invoke} from '@tauri-apps/api/core';
  import {clipboardImages,droppedFiles,transferHasFiles,fileSize} from './attachments';
@@ -22,7 +23,7 @@
  function approveSelf(){if(muteSelf){try{localStorage.setItem(selfWarningKey(),'true');}catch{/* The current confirmation still applies if storage is unavailable. */}}confirmSelf=false;void send(true);}
  const invalid=$derived(draftError(draft));
  const signatureIncluded=$derived(!!draft.signature?.trim());
- function toggleSignature(event:Event){const checkbox=event.currentTarget as HTMLInputElement;const text=checkbox.checked?readSignature(ownId).text:'';if(checkbox.checked&&!text.trim()){checkbox.checked=false;review=false;error='No saved signature is available for this account on this device. Add one in Settings → Mail, then include it in this draft.';return;}edit({signature:text});}
+ function toggleSignature(event:Event){const checkbox=event.currentTarget as HTMLInputElement;const snapshot=checkbox.checked?signatureSnapshot(ownId,draft.action,true):{signature:'',signatureHtml:undefined};const text=snapshot.signature;if(checkbox.checked&&!text.trim()){checkbox.checked=false;review=false;error='No saved signature is available for this account on this device. Add one in Settings → Mail, then include it in this draft.';return;}edit(snapshot);}
  $effect(()=>{const id=draft.id,items=draft.attachments??[];void loadMailFiles(ownId,id,items).then(files=>{if(alive&&draft.id===id)previews=Object.fromEntries(files.filter(f=>inlineImageType(f.contentType)).map(f=>[f.id,`data:${f.contentType};base64,${f.contentBytes}`]));}).catch(e=>{if(alive&&draft.id===id)error=String(e);});});
  async function stage(files:File[],inline=false){if(busy||staging||draft.uncertain)return;error='';const id=draft.id;const saved:MailDraftAttachment[]=[];const caret=input?.selectionStart??draft.text.length;staging=true;
   try{validateMailFiles(draft.attachments??[],files);if(inline&&files.some(f=>!inlineImageType(f.type)))throw Error('Choose PNG, JPEG, GIF or WebP images.');
@@ -63,7 +64,7 @@
  <textarea bind:this={input} use:continueList={{formatted:draft.formatted,onText:text=>edit({text})}} aria-label="Email message" value={draft.text} onpaste={pasteImage} oninput={e=>edit({text:e.currentTarget.value})} placeholder="Write your message…" rows="12"></textarea>
  <details class="signature-settings"><summary>Signature</summary>
  <label><input type="checkbox" checked={signatureIncluded} onchange={toggleSignature}/> Include signature in this draft</label>
- {#if signatureIncluded}<div class="signature-preview" aria-label="Signature preview"><MessageBody body={{contentType:'html',content:formatDraft(draft.signature!).html}}/></div>{/if}
+ {#if signatureIncluded}<div class="signature-preview" aria-label="Signature preview"><SignaturePreview text={draft.signature!} html={draft.signatureHtml}/></div>{/if}
  <p class="note">Manage your signature and defaults in Settings → Mail.</p></details>
  <div class="file-actions"><button onclick={()=>picker?.click()}>Attach files</button><button onclick={()=>imagePicker?.click()}>Insert image</button><span>{staging?'Saving local files…':dragging?'Drop files to attach':'Drop files here · paste an image into the message · 2 MB total'}</span></div>
  <input class="file-picker" bind:this={picker} type="file" multiple aria-label="Choose email attachments" onchange={e=>{void stage(Array.from(e.currentTarget.files??[]));e.currentTarget.value='';}}/>

@@ -373,3 +373,23 @@ User subsequently confirmed the updated continuation behavior and UI worked as e
 - TODO records Outlook signature paste fidelity as pilot priority, separate reply/forward signature, self-chat for Teams mobile handoff, and a future universal file drop destination chooser. These signature/self-chat/drop changes are roadmap items, not implemented here.
 - Verified: 129 unit tests passed; frontend build and UI typecheck passed (existing Svelte/chunk warnings); mocked feedback UI passed Chromium and WebKit. No live Microsoft 365 mutations or installer builds. Manual feedback acceptance pending.
 - Previous alpha distribution docs describe the shipped GitHub feedback route; this email route is queued for the next agreed release.
+
+## 2026-12-03 — Rich outgoing signatures
+- Checkpointed accepted prior work as 309e9c9 (not pushed). No installer builds.
+- Added bounded clipboard HTML sanitization, protected signature preview, and optional separate reply/forward signature. New drafts and manual inclusion snapshot both text and sanitized HTML; legacy signatures remain compatible. No additional Graph permissions. Hosted HTTPS images are retained but never loaded by the settings preview; embedded/local images require hosted versions.
+- Verified 130 unit tests, frontend build, UI typecheck and four targeted mocked Chromium/WebKit checks covering paste, preview, outgoing HTML, separate reply signature and manual inclusion. No real Microsoft 365 writes. Manual Outlook paste/send round-trip remains for the user. Current signature work is uncommitted and queued for an agreed release.
+
+## 2026-12-03 — Shared Media image file categories
+- User and Windows pilot confirmed all outgoing signature scenarios worked as expected.
+- Shared Media now classifies reference image attachments by filename under Images; other documents remain under Files. Existing explicit browser opening is preserved for reference images, and inline hosted-image previews remain unchanged. No eager downloads or duplicate file links.
+- Verified eight mocked Chromium/WebKit Shared Media checks, frontend production build and UI typecheck. Existing build warnings remain. No real Microsoft mutations or installer builds. Manual category acceptance pending.
+
+## 2026-12-03 — My Desk
+- Added a personal three-panel workspace independent of Microsoft sign-in. IndexedDB stores notes and copied file bytes on this device; no cloud sync. Search, type/pinned filters, note editing, image previews, save-copy and confirmed local deletion are included. Files are bounded to 25 MiB each.
+- File bytes use ArrayBuffer storage for WebKit compatibility. Native export uses a save dialog and durable file replacement; no Graph permissions or Microsoft mutations. Future explicit copy-to-OneDrive is queued, not implemented.
+- Verified frontend production build, cargo check, and four mocked Chromium/WebKit checks covering notes, edits, pin/filter, restart persistence, deletion, and byte-for-byte file export. Native dialog and drag/drop/paste manual acceptance remain. No installers or release workflows triggered.
+
+## 2026-12-03 — Alpha.6 release checkpoint
+- User approved updating What's New, committing/pushing, and manually starting Mac Apple Silicon and Windows ARM64/x64 installers. Version is 1.4.4-alpha.6; What's New highlights My Desk, unified search, rich signatures, compact email-to-chat context, and guided feedback.
+- Release verification: 130 frontend unit tests, 298 Rust library tests, 62 mocked Chromium/WebKit UI tests, production frontend build, and UI typecheck passed. Existing frontend build warnings remain. No real Microsoft 365 data was mutated during testing.
+- Installer dispatch is authorized for this release. GitHub CLI authentication must be restored before push/dispatch; build status is not implied by this checkpoint.

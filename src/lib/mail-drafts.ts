@@ -1,7 +1,8 @@
+import {cleanSignatureHtml} from './signature-html.ts';
 import {imageMarker,type MailDraftAttachment} from './mail-attachments.ts';
 import {mailText,type MailMessage} from './mail.ts';
 import {formatDraft} from './compose-format.ts';
-export type MailDraft={referenceFirst?:boolean;signature?:string;attachments?:MailDraftAttachment[];id:string;to:string;cc:string;bcc:string;subject:string;text:string;formatted:boolean;attemptId?:string;uncertain?:boolean;updated:number;action?:'reply'|'replyAll'|'forward';sourceId?:string;context?:string};
+export type MailDraft={referenceFirst?:boolean;signature?:string;signatureHtml?:string;attachments?:MailDraftAttachment[];id:string;to:string;cc:string;bcc:string;subject:string;text:string;formatted:boolean;attemptId?:string;uncertain?:boolean;updated:number;action?:'reply'|'replyAll'|'forward';sourceId?:string;context?:string};
 export const draftKey=(account:string)=>`taut.mail.drafts.v1.${account.toLowerCase()}`;
 export const newMailDraft=():MailDraft=>({id:crypto.randomUUID(),to:'',cc:'',bcc:'',subject:'',text:'',formatted:false,updated:Date.now()});
 export function recipients(value:string){return value.split(/[;,\n]/).map(s=>s.trim()).filter(Boolean);}
@@ -26,12 +27,12 @@ export function mailContent(d:MailDraft):string{
  const quote=d.context?`\n\n--- Original message ---\n${d.context}`:'';
  if(!mailIsHtml(d))return d.text+signature+quote;
  const body=d.formatted?formatDraft(d.text).html:d.text.split('\n').map(line=>`<p>${escape(line)||'<br>'}</p>`).join('');
- const signedBody=body+(signature?'<div>'+formatDraft(d.signature!).html+'</div>':'');
+ const signedBody=body+(signature?'<div>'+(d.signatureHtml?cleanSignatureHtml(d.signatureHtml):formatDraft(d.signature!).html)+'</div>':'');
  const reference=d.referenceFirst&&d.context?'<section><h3>In reference to</h3><blockquote style="margin:12px 0;padding:8px 16px;border-left:3px solid #b88638;white-space:pre-wrap">'+escape(d.context).replaceAll('\n','<br>')+'</blockquote></section>':'';
  return reference+withImages(signedBody,d).replace(/<codeblock class="([a-z]+)"><code>/g,'<pre><code class="language-$1">').replaceAll('</code></codeblock>','</code></pre>')+(quote&&!d.referenceFirst?'<blockquote><pre>'+escape(quote)+'</pre></blockquote>':'');
 }
 export function restoreDrafts(raw:string|null):MailDraft[]{
- try{if(!raw||raw.length>2000000)return [];const rows=JSON.parse(raw);if(!Array.isArray(rows))return [];return rows.slice(0,20).filter(d=>d&&typeof d.id==='string'&&['to','cc','bcc','subject','text'].every(k=>typeof d[k]==='string'&&d[k].length<=200000)&&typeof d.formatted==='boolean'&&typeof d.updated==='number'&&(d.context===undefined||(typeof d.context==='string'&&d.context.length<=100000))&&(d.referenceFirst===undefined||typeof d.referenceFirst==='boolean')&&(!d.signature||(typeof d.signature==='string'&&d.signature.length<=10000))&&(!d.attachments||(Array.isArray(d.attachments)&&d.attachments.length<=5&&d.attachments.every((f:MailDraftAttachment)=>f&&typeof f.id==='string'&&/^[a-f0-9-]{36}$/.test(f.id)&&typeof f.name==='string'&&f.name.length<=180&&typeof f.size==='number'&&f.size>0&&f.size<=2*1024*1024&&typeof f.contentType==='string'&&typeof f.inline==='boolean')))&&(!d.action||(['reply','replyAll','forward'].includes(d.action)&&typeof d.sourceId==='string'&&typeof d.context==='string'&&d.context.length<=100000))).map(d=>({...d,uncertain:!!d.uncertain}));}catch{return [];}
+ try{if(!raw||raw.length>2000000)return [];const rows=JSON.parse(raw);if(!Array.isArray(rows))return [];return rows.slice(0,20).filter(d=>d&&typeof d.id==='string'&&['to','cc','bcc','subject','text'].every(k=>typeof d[k]==='string'&&d[k].length<=200000)&&typeof d.formatted==='boolean'&&typeof d.updated==='number'&&(d.context===undefined||(typeof d.context==='string'&&d.context.length<=100000))&&(d.referenceFirst===undefined||typeof d.referenceFirst==='boolean')&&(d.signatureHtml===undefined||(typeof d.signatureHtml==='string'&&d.signatureHtml.length<=50000))&&(!d.signature||(typeof d.signature==='string'&&d.signature.length<=10000))&&(!d.attachments||(Array.isArray(d.attachments)&&d.attachments.length<=5&&d.attachments.every((f:MailDraftAttachment)=>f&&typeof f.id==='string'&&/^[a-f0-9-]{36}$/.test(f.id)&&typeof f.name==='string'&&f.name.length<=180&&typeof f.size==='number'&&f.size>0&&f.size<=2*1024*1024&&typeof f.contentType==='string'&&typeof f.inline==='boolean')))&&(!d.action||(['reply','replyAll','forward'].includes(d.action)&&typeof d.sourceId==='string'&&typeof d.context==='string'&&d.context.length<=100000))).map(d=>({...d,uncertain:!!d.uncertain}));}catch{return [];}
 }
 
 export function responseDraft(message:MailMessage,action:'reply'|'replyAll'|'forward',own:string[]):MailDraft{
