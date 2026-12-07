@@ -86,7 +86,7 @@ Keep these specific checks separate from accepted core features. They do not aut
 
 ## UI polish backlog
 
-- [ ] Panel-divider drag selects surrounding text: prevent selection during drag, restore normal selection afterward, clean up release/cancel/lost capture and retain keyboard resizing. Check every divider on Mac/Windows.
+- [x] Panel-divider selection fix: active-pointer resizing suppresses text selection and restores it on release/cancel/lost capture, blur or removal; keyboard resizing retained. All 18 mocked Chromium/WebKit layout checks pass (December 7). User verified the fix and accepted the results December 7; no further divider work required.
 - [ ] Styled rail hover/focus tooltips and optional persistent navigation labels.
 - [ ] Consistent context menus that preserve useful native copy/text/writing tools.
 - [ ] Additional syntax languages as needed; investigate soft attachment previews separately from original bytes.

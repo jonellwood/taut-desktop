@@ -5,6 +5,7 @@
  import { tick, onMount } from 'svelte';
  import { NotebookPen, MessageCircle, Bell, Users, Phone, Files, Settings, Search, Command, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Send, SquarePen, Paperclip, Smile, MoreHorizontal, Video, X, Check, UserPlus, UserMinus, PencilLine, LogIn, Trash2, Undo2, EyeOff, Eye, ChevronRight, Moon, Sun, LayoutPanelTop, LogOut, PanelLeft, PanelRight, Scan, Pin, PinOff, Building2, MessagesSquare, Mail, CalendarDays } from 'lucide-svelte';
  import { existingChat, pendingConversation, pendingGroupConversation, submitMessage, isUserMessage } from './lib/pending';
+ import {panelResize} from './lib/panel-resize';
  import {attachmentInput} from './lib/attachment-input';
  import { validateFiles, fileBase64, fileSize, type StagedFile } from './lib/attachments';
  import { conversationActivity, activityIdentities, identityKey, type EventDetail, type EventIdentity, type IdentityNames } from './lib/activity';
@@ -273,7 +274,6 @@
  $effect(()=>{const chosen=accent;void invoke('app_icon_accent',{accent:chosen}).catch(()=>{});});
  let dense=$state(false);
  let sidebarWidth=$state(306);
- let dragStart=$state(false);
  let listEnd = $state<HTMLElement | undefined>(undefined);
  let conversationSearch=$state<HTMLInputElement>();
  let paletteInput = $state<HTMLInputElement | undefined>(undefined);
@@ -1153,9 +1153,6 @@
    }catch(e){changeError=String(e);}
    finally{operationBusy=false;}
  }
- function startDrag(e:PointerEvent){dragStart=true;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);}
- function moveDrag(e:PointerEvent){if(dragStart)sidebarWidth=Math.min(490,Math.max(220,e.clientX-68));}
- function endDrag(){dragStart=false;}
 </script>
 <svelte:window onclick={closePinMenu} onkeydown={keys} onfocus={windowFocused}/>
 <div use:attachmentInput={{enabled:canStageFiles,onFiles:files=>{void stageFiles(files)},onError:message=>attachmentInputNotice=message,onDrag:active=>fileDragActive=active}} class="app" class:dense style={`--sidebar-width:${sidebarWidth}px`}>
@@ -1193,7 +1190,7 @@
    {#if isLive}<div class="conversation-paging">{#if chatPageError}<p role="alert">{chatPageError}</p>{/if}{#if chatNext}<button type="button" disabled={chatPageBusy||authBusy||reauthRequired} onclick={loadMoreChats}>{chatPageBusy?'Loading conversations…':'Load more conversations'}</button>{:else}<small>No more conversations available.</small>{/if}</div>{/if}</div>
   {:else}<div class="sidebar-note"><span class="note-icon"><LayoutPanelTop size={19}/></span><strong>{nav.find(n=>n.id===mode)?.label}</strong><p>This section is a UI placeholder. Microsoft Graph integration comes next.</p><button class="text-action" onclick={()=>mode='chats'}>Back to Chats <ChevronRight size={14}/></button></div>{/if}
   <div class="sidebar-foot"><span class="live-dot" class:presence-muted={!isLive}></span>{isLive?'MICROSOFT 365 · CONNECTED':'NOT CONNECTED'} <span class="spacer"></span>{#if isLive}<button class="auth-action" disabled={authBusy} onclick={signOut}>Sign out</button>{:else}<button class="auth-action" disabled={authBusy} onclick={signIn}>{authBusy?authPhase:'Sign in'}</button>{/if}</div>
- </aside><div class="resize-handle" role="separator" aria-label="Resize conversation panel" aria-orientation="vertical" tabindex="0" onpointerdown={startDrag} onpointermove={moveDrag} onpointerup={endDrag} onpointercancel={endDrag} onkeydown={(e)=>{if(e.key==='ArrowRight')sidebarWidth=Math.min(490,sidebarWidth+20);if(e.key==='ArrowLeft')sidebarWidth=Math.max(220,sidebarWidth-20)}}></div>
+ </aside><div class="resize-handle" role="separator" aria-label="Resize conversation panel" aria-orientation="vertical" tabindex="0" use:panelResize={(clientX)=>sidebarWidth=Math.min(490,Math.max(220,clientX-68))} onkeydown={(e)=>{if(e.key==='ArrowRight')sidebarWidth=Math.min(490,sidebarWidth+20);if(e.key==='ArrowLeft')sidebarWidth=Math.max(220,sidebarWidth-20)}}></div>
  {/if}
  <main class="main">
   {#if mode==='teams'}{#key `${ownId}:${channelNavigation}`}<TeamsWorkspace onSearchConsumed={()=>channelSearchTarget=null} searchTarget={channelSearchTarget} presencePermitted={collaboration.readPresence} onCloseDetails={()=>detailsOpen=false} drafts={channelDrafts} sendBusy={sendBusy} onSendBusy={(busy)=>sendBusy=busy} {isLive} {ownId} {sidebarOpen} {detailsOpen} {authBusy} onSignIn={signIn} onSignOut={signOut} onThreadOpen={()=>detailsOpen=true}/>{/key}

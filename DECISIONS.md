@@ -10,3 +10,5 @@ This index records current constraints confirmed from AGENTS.md and source; hist
 - December 7, 2026: HANDOFF.md is the concise resumption checkpoint; PROJECT_STATUS.md tracks current verification; TODO.md remains the backlog. TAUT_HANDOFF.md remains historical context rather than being copied into each memory file.
 
 - December 7, 2026: preserve a visible message and its offset when updating a timeline away from latest; sample at response application so user scrolling during network reads wins. Snap to Now uses an immediate jump and bottom-follow through later layout growth. Existing chat-open-to-latest behavior remains. User accepted the resulting behavior December 7; no per-chat saved reading position is introduced.
+
+- December 7, 2026: divider selection suppression belongs to a Svelte action with active-pointer tracking and lifecycle cleanup. Check capture state during movement as a fallback for missing loss events observed in WebKit; retain existing keyboard resizing and width limits. User verified and accepted the fix.

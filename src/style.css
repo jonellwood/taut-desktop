@@ -130,3 +130,7 @@
 .email-context-draft .email-context-card{flex:1 1 300px}
 .email-context-draft>button:last-child{padding:10px 14px;border:1px solid var(--border);border-radius:10px}
 .email-snapshot{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+
+/* Suppress selection only for the lifetime of a panel drag, including WebKit. */
+html.panel-resizing,html.panel-resizing *{user-select:none!important;-webkit-user-select:none!important;cursor:col-resize!important}
+.resize-handle{touch-action:none;user-select:none;-webkit-user-select:none}
