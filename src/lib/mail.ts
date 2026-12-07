@@ -31,3 +31,9 @@ export function mailConversations(messages:MailMessage[]){
  }
  return [...groups.values()].sort((a,b)=>(b.latest.receivedDateTime??b.latest.sentDateTime??'').localeCompare(a.latest.receivedDateTime??a.latest.sentDateTime??''));
 }
+
+export type MailThreadOrder='oldest'|'newest';
+export function sortMailThread(messages:MailMessage[],order:MailThreadOrder='oldest'){
+ const stamp=(m:MailMessage)=>{const value=Date.parse(m.receivedDateTime??m.sentDateTime??'');return Number.isFinite(value)?value:0;};
+ return [...messages].sort((a,b)=>(order==='newest'?-1:1)*(stamp(a)-stamp(b)||a.id.localeCompare(b.id)));
+}

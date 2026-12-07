@@ -212,3 +212,9 @@ After Microsoft confirms a sent message ID, the source email shows **Continued i
 
 ### Rich signature paste (December 3)
 Settings → Mail accepts clipboard HTML in Saved signature, preserving sanitized table layouts, formatting, links and hosted HTTPS images. The protected preview blocks image downloads. Editing the plain text removes its rich HTML; existing text-only signatures remain compatible. Optional Reply and forward signature provides a shorter alternative while the existing Include/Omit defaults and per-draft checkbox still apply. Drafts snapshot the selected signature, so changing settings does not rewrite existing drafts. Embedded CID, local and data images are not imported and need hosted versions. Manual Outlook round-trip validation remains pending.
+
+## December 7 — conversation reading order
+
+Settings → Mail → Thread order saves Oldest to newest (default) or Newest to oldest globally on this device, across accounts. This is a local display preference; it does not change folder-list ordering or Graph queries. Loaded conversation messages are sorted by timestamp with deterministic ID ties; missing/invalid dates sort before dated messages chronologically.
+
+Opening a conversation brings the selected email into view. A persistent toolbar shows the order and offers Jump to newest loaded and Collapse all. Newest refers only to loaded history; the existing partial-history notice and explicit Load more conversation history remain. Paging, quiet refresh and order changes preserve a visible message where scroll bounds permit. Expanded bodies retain their state when reordered. Automated tests use mocked IPC only. User verified and accepted the feature December 7, 2026; the verification platform was not specified.

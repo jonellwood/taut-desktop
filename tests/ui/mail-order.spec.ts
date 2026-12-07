@@ -1,0 +1,25 @@
+import {test,expect,signIn} from './fixtures';
+for(const order of ['oldest','newest'])test(`Mail ${order} order retains selection, pages and saved preference`,async({page,graph})=>{
+ const base=graph.mailMessages[0];
+ graph.mailMessages=Array.from({length:35},(_,i)=>({...base,id:`thread-${i}`,receivedDateTime:new Date(Date.UTC(2026,10,1,i)).toISOString(),body:{contentType:'text',content:`Message ${i}`}}));
+ graph.mailPages.first={value:[graph.mailMessages[34]],next:null};
+ graph.mailPages.conversation={value:graph.mailMessages,next:'extra'};
+ graph.mailPages.extra={value:[{...base,id:'extra',receivedDateTime:'2026-10-01T00:00:00Z'}],next:null};
+ await page.addInitScript(value=>localStorage.setItem('taut.mail.thread-order.v1',value),order);
+ await signIn(page);await page.getByRole('button',{name:'Mail',exact:true}).click();await page.locator('.mail-row').first().click();
+ await expect(page.locator('.mail-message')).toHaveCount(35);
+ await expect(page.locator('.mail-message').first()).toHaveAttribute('id',order==='oldest'?'mail-message-thread-0':'mail-message-thread-34');
+ const selected=page.locator('#mail-message-thread-34 .mail-message-heading');
+ await expect.poll(()=>selected.evaluate(el=>{const pane=document.querySelector('.mail-thread')!.getBoundingClientRect(),r=el.getBoundingClientRect();return r.top>=pane.top&&r.bottom<=pane.bottom;})).toBe(true);
+ await page.getByRole('button',{name:'Collapse all',exact:true}).click();await expect(page.locator('.mail-body')).toHaveCount(0);
+ await page.getByRole('button',{name:'Jump to newest loaded',exact:true}).click();await expect(page.locator('.mail-body')).toContainText('Message 34');
+ await page.getByRole('button',{name:'Load more conversation history',exact:true}).scrollIntoViewIfNeeded();
+ const anchor=await page.locator('.mail-thread').evaluate(pane=>{const top=pane.getBoundingClientRect().top;const el=Array.from(pane.querySelectorAll('.mail-message')).find(el=>el.getBoundingClientRect().bottom>top)!;return {id:el.id,offset:el.getBoundingClientRect().top-top};});
+ await page.getByRole('button',{name:'Load more conversation history',exact:true}).click();await expect(page.locator('.mail-message')).toHaveCount(36);const position=await page.locator('.mail-thread').evaluate((pane,id)=>({offset:document.getElementById(id)!.getBoundingClientRect().top-pane.getBoundingClientRect().top,atEnd:Math.abs(pane.scrollTop-(pane.scrollHeight-pane.clientHeight))<1}),anchor.id);if(order==='oldest'){expect(position.atEnd).toBe(true);expect(Math.abs(position.offset-anchor.offset)).toBeLessThan(60);}else expect(position.offset).toBeCloseTo(anchor.offset,0);await expect(page.locator('.mail-message').first()).toHaveAttribute('id',order==='oldest'?'mail-message-extra':'mail-message-thread-34');
+ await page.getByRole('button',{name:'Jump to newest loaded',exact:true}).click();await expect(selected).toBeInViewport();
+ await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByRole('navigation',{name:'Preferences categories'}).getByRole('button',{name:'Mail',exact:true}).click();
+ await page.getByRole('group',{name:'Thread order'}).getByRole('radio',{name:order==='oldest'?'Newest to oldest':'Oldest to newest',exact:true}).check();
+ await page.getByRole('button',{name:'Done',exact:true}).click();await expect(page.locator('.mail-message').first()).toHaveAttribute('id',order==='oldest'?'mail-message-thread-34':'mail-message-extra');await expect(page.locator('.mail-body')).toContainText('Message 34');
+ await expect(selected).toBeInViewport();
+ expect(await page.evaluate(()=>localStorage.getItem('taut.mail.thread-order.v1'))).toBe(order==='oldest'?'newest':'oldest');expect(graph.writes).toEqual([]);
+});
