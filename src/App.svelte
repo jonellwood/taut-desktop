@@ -180,6 +180,8 @@
  let syncIssues=$state({messages:false,chats:false});
  function clearSyncIssue(source:'messages'|'chats'){syncIssues[source]=false;if(!syncIssues.messages&&!syncIssues.chats)syncStatus='idle';}
  let jumpVisible=$state(false);
+ let followLatest=true;
+ let lastViewportTop=0;
  let messageViewport=$state<HTMLElement | undefined>(undefined);
  let messageInFlight=new Set<string>();
  let pollingMessages=false;
@@ -591,16 +593,40 @@
    syncStatus='offline';
  }
  function isAtBottom(el:HTMLElement) { return el.scrollHeight-el.scrollTop-el.clientHeight<110; }
- function trackScroll(){ if(messageViewport)jumpVisible=!isAtBottom(messageViewport);markVisibleRead(); }
+ function trackScroll(){
+   if(messageViewport){
+     // A queued scroll event can arrive after content grows. Geometry alone
+     // must not cancel an explicit Snap to Now when the reader has not moved.
+     if(!followLatest||Math.abs(messageViewport.scrollTop-lastViewportTop)>1)followLatest=isAtBottom(messageViewport);
+     lastViewportTop=messageViewport.scrollTop;jumpVisible=!followLatest;
+   }
+   markVisibleRead();
+ }
+ function pinLatest(viewport:HTMLElement){viewport.scrollTop=viewport.scrollHeight;lastViewportTop=viewport.scrollTop;followLatest=true;}
+ function capturePosition(){
+   const viewport=messageViewport;if(!viewport)return ()=>{};
+   const top=viewport.scrollTop;
+   const anchor=Array.from(viewport.querySelectorAll<HTMLElement>('[data-message-id]')).find(node=>node.getBoundingClientRect().bottom>viewport.getBoundingClientRect().top);
+   const offset=anchor?.getBoundingClientRect().top;
+   return ()=>{if(messageViewport!==viewport)return;if(anchor?.isConnected&&offset!==undefined)viewport.scrollTop+=anchor.getBoundingClientRect().top-offset;else viewport.scrollTop=top;};
+ }
+ function watchMessageSize(node:HTMLElement){
+   const resize=new ResizeObserver(()=>{if(messageViewport===node&&followLatest){pinLatest(node);}});
+   const observe=()=>{resize.disconnect();for(const child of node.children)resize.observe(child);};
+   const changes=new MutationObserver(observe);changes.observe(node,{childList:true});observe();
+   return {destroy(){resize.disconnect();changes.disconnect();}};
+ }
  async function bottomIfCurrent(id:string, serial:number) {
    await tick();
    if (selectedId!==id || serial!==openChatSerial || !messageViewport)return;
-   messageViewport.scrollTop=messageViewport.scrollHeight;
+   forceBottomForChat='';
+   pinLatest(messageViewport);
    trackScroll();
  }
  async function jumpToLatest(){
    if(!messageViewport)return;
-   messageViewport.scrollTo({top:messageViewport.scrollHeight,behavior:'smooth'});
+   followLatest=true;
+   pinLatest(messageViewport);
    jumpVisible=false;
  }
  function openNewChat(){if(!isLive||authBusy)return;emailChatSource=null;newChatSelectedUser=null;newGroupMode=false;newGroupUsers=[];newGroupTopic='';newChatEmail='';newChatRecipientId='';directoryResults=[];directoryError='';newChatError='';newChatOpen=true;}
@@ -807,7 +833,7 @@
      names.forEach(rememberIdentity);people.forEach(p=>attemptedNames.add(identityKey(p)));
      const currentId=selectedId;const serial=openChatSerial;
      const atBottom=messageViewport?isAtBottom(messageViewport):true;
-     const height=messageViewport?.scrollHeight??0;const top=messageViewport?.scrollTop??0;
+     const restorePosition=capturePosition();
      for(const chat of chats)for(const message of chat.messages){
        if(message.reactionSource)message.reactions=groupReactions(message.reactionSource,activityNames,ownId);
        if(!message.activity)continue;
@@ -816,7 +842,7 @@
      }
      await tick();
      if(currentId===selectedId && serial===openChatSerial && messageViewport){
-       messageViewport.scrollTop=atBottom?messageViewport.scrollHeight:top+Math.max(0,messageViewport.scrollHeight-height);
+       if(atBottom)pinLatest(messageViewport);else restorePosition();
      }
    }catch{/* Names are optional; keep history readable and back off without hiding messages. */nameRetryAfter=Date.now()+60000;}
    finally{resolvingNames=false;}
@@ -838,10 +864,6 @@
    if(reason==='older'&&!historyNext[chatId])return;
    messageInFlight.add(chatId);historyBusy[chatId]=true;historyError[chatId]='';const session=nameSession;
    const serial=openChatSerial;
-   const viewport=messageViewport;
-   const atBottom=viewport?isAtBottom(viewport):true;
-   const oldScrollHeight=viewport?.scrollHeight??0;
-   const oldScrollTop=viewport?.scrollTop??0;
    try {
      const data=await invoke<{value:ApiMessage[];'@odata.nextLink'?:string}>('graph_messages',{chatId,next:reason==='older'?historyNext[chatId]:null});
      if(!isLive || session!==nameSession || !chats.some(c=>c.id===chatId))return;
@@ -867,6 +889,9 @@
      const changed=mapped.length!==chat.messages.length || mapped.some((m,i)=>m.id!==chat.messages[i]?.id || m.text!==chat.messages[i]?.text || JSON.stringify(m.body)!==JSON.stringify(chat.messages[i]?.body) || m.deleted!==chat.messages[i]?.deleted || JSON.stringify(m.reactions)!==JSON.stringify(chat.messages[i]?.reactions) || JSON.stringify(m.reactionSource)!==JSON.stringify(chat.messages[i]?.reactionSource) || JSON.stringify(m.activity)!==JSON.stringify(chat.messages[i]?.activity) || JSON.stringify(m.replyIds)!==JSON.stringify(chat.messages[i]?.replyIds) || m.senderName!==chat.messages[i]?.senderName || JSON.stringify(m.attachments)!==JSON.stringify(chat.messages[i]?.attachments) || JSON.stringify(m.images)!==JSON.stringify(chat.messages[i]?.images));
      if(!changed){markVisibleRead();return;}
      const newlyReceived=mapped.some(m=>!m.activity&&!m.deleted&&m.sender==='them'&&!previousIDs.has(m.id));
+     const atBottom=messageViewport?isAtBottom(messageViewport):true;
+     const restorePosition=capturePosition();
+     if(reason==='older'&&selectedId===chatId&&serial===openChatSerial)followLatest=false;
      chat.messages=mapped;
      const latest=[...mapped].reverse().find(m=>!m.activity);
      if(!chat.previewAt||(latest?.createdDateTime&&Date.parse(latest.createdDateTime)>=Date.parse(chat.previewAt))){
@@ -880,12 +905,12 @@
      await tick();
      if(!messageViewport || selectedId!==chatId || serial!==openChatSerial)return;
      if(reason!=='older'&&(reason==='open'||reason==='sent'||forceBottomForChat===chatId)){
-       forceBottomForChat='';messageViewport.scrollTop=messageViewport.scrollHeight;
+       forceBottomForChat='';pinLatest(messageViewport);
      }else if(atBottom&&reason!=='older'){
-       messageViewport.scrollTop=messageViewport.scrollHeight;
+       pinLatest(messageViewport);
      }else{
        // Keep the viewport anchored if history's height changes above it.
-       messageViewport.scrollTop=oldScrollTop+Math.max(0,messageViewport.scrollHeight-oldScrollHeight);
+       restorePosition();
      }
      if(newlyReceived && !atBottom && reason!=='open'&&reason!=='older')jumpVisible=true;
      else trackScroll();
@@ -902,10 +927,11 @@
    selectedReadEligible=read;readSelection++;readError='';
    drafts[selectedId]=draft;
    draft=drafts[id]??'';
-   sendError='';selectedId=id;mode='chats';openChatSerial++;jumpVisible=false;
+   sendError='';selectedId=id;mode='chats';openChatSerial++;jumpVisible=false;followLatest=true;
    forceBottomForChat=id;
    if(isLive && id!=='empty'){
-     return (async()=>{await loadMessages(id,'open');await bottomIfCurrent(id,openChatSerial);})();
+     const serial=openChatSerial;
+     return (async()=>{await loadMessages(id,'open');await bottomIfCurrent(id,serial);})();
    }else{void bottomIfCurrent(id,openChatSerial);}
  }
  async function refreshMessages(){
@@ -1182,7 +1208,7 @@
 
    {:else}
    <header class="conversation-header"><div class="header-person">{#if !sidebarOpen}<button class="small-button" title="Expand sidebar" aria-label="Expand sidebar" onclick={()=>sidebarOpen=true}><PanelLeftOpen size={19}/></button>{/if}<span class="avatar header-avatar">{selected.initials}<i aria-hidden="true" style:background={chatPresence(selected).color} title={chatPresence(selected).label}></i></span><div><strong>{selected.name}</strong><small class:presence-muted={chatPresence(selected).label==='Presence unavailable'} style:color={chatPresence(selected).color}>{chatPresence(selected).label}</small></div></div><div class="header-actions">{#if isLive&&selected.id!=='empty'&&!selected.id.startsWith('pending:')}<button type="button" title={chatWritePermission?(selected.hidden?'Return this chat to your list':'Hide only for you; history stays'):'Requires delegated Chat.ReadWrite consent and a fresh sign-in'} aria-label={selected.hidden?'Unhide conversation for me':'Hide conversation for me'} disabled={!chatWritePermission||sendBusy||stagingBusy||groupBusy||operationBusy||authBusy||reauthRequired} onclick={()=>requestChange(selected.hidden?'unhide':'hide')}>{#if selected.hidden}<Eye size={18}/>{:else}<EyeOff size={18}/>{/if}</button>{/if}<button title="Calls require integration" aria-label="Call (not yet implemented)" disabled><Phone size={18}/></button><button title="Meetings require integration" aria-label="Video (not yet implemented)" disabled><Video size={18}/></button><div class="vert-divider"></div>{#if isLive}<button title="Refresh messages" aria-label="Refresh messages" disabled={refreshBusy} onclick={refreshMessages}><span class="refresh-symbol" class:spinning={refreshBusy}>↻</span></button>{/if}<button title="Command Palette" aria-label="Commands" onclick={openPalette}><MoreHorizontal size={19}/></button></div></header>
-   <section class="messages" bind:this={messageViewport} onscroll={trackScroll} aria-label="Chat messages">{#if historyNext[selected.id]}<button class="outline-button" disabled={historyBusy[selected.id]} onclick={()=>loadMessages(selected.id,'older')}>{historyBusy[selected.id]?'Loading older messages…':'Load older messages'}</button>{/if}{#if historyError[selected.id]}<p role="alert">{historyError[selected.id]}</p>{/if}{#each selected.messages as m,i (m.id)}
+   <section class="messages" use:watchMessageSize bind:this={messageViewport} onscroll={trackScroll} aria-label="Chat messages">{#if historyNext[selected.id]}<button class="outline-button" disabled={historyBusy[selected.id]} onclick={()=>loadMessages(selected.id,'older')}>{historyBusy[selected.id]?'Loading older messages…':'Load older messages'}</button>{/if}{#if historyError[selected.id]}<p role="alert">{historyError[selected.id]}</p>{/if}{#each selected.messages as m,i (m.id)}
     {#if i===0 || (m.createdDateTime && dateKey(m.createdDateTime)!==dateKey(selected.messages[i-1]?.createdDateTime??''))}
       <div class="day-marker"><span>{m.createdDateTime?dayLabel(m.createdDateTime):'History'}</span></div>
     {/if}{#if m.activity}<div class="conversation-activity" role="note" aria-label="Group activity">
@@ -1195,7 +1221,7 @@
       {#each (m.images ?? []) as img (img.id)}
        {@const key=mediaKey(selected.id,m.id,img.id)}
        <div class="image-preview">
-        {#if imageCache[key]}<button type="button" class="image-open" aria-label="Open shared image full screen" onclick={()=>openImageViewer(imageCache[key])}><img src={imageCache[key]} alt="Image shared in Teams chat" loading="eager" onload={()=>{if(messageViewport && isAtBottom(messageViewport))void jumpToLatest();}} /><span class="image-expand">Expand ↗</span></button>
+        {#if imageCache[key]}<button type="button" class="image-open" aria-label="Open shared image full screen" onclick={()=>openImageViewer(imageCache[key])}><img src={imageCache[key]} alt="Image shared in Teams chat" loading="eager" onload={()=>{if(messageViewport && followLatest)void jumpToLatest();}} /><span class="image-expand">Expand ↗</span></button>
         {:else}<button type="button" disabled={imageLoading[key]} onclick={()=>loadImage(selected.id,m.id,img.id)}>{imageLoading[key]?'Loading image…':'View shared image'}</button>{/if}
         {#if imageErrors[key]}<small role="alert">{imageErrors[key]}</small>{/if}
        </div>

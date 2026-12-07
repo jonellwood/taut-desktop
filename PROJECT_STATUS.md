@@ -1,0 +1,19 @@
+# Project status
+
+Verified December 7, 2026.
+
+- Package version: **1.4.4-alpha.6**. Release baseline: `8b226a4`. The scrolling closeout is committed separately; use Git for the latest hash. This does not establish remote publication or installer completion.
+- Separate uncommitted feature: profile/avatar presence panel, reusing existing status and duration commands. Implementation and mocked browser validation are complete; live Teams synchronization acceptance remains pending.
+- Build and UI typecheck passed December 7; nine existing Svelte warnings and bundle-size warnings remain. Four focused mocked presence checks passed across Chromium/WebKit.
+- Scrolling validation: all 12 history/scrolling checks passed across Chromium/WebKit. Broader chat/history/Shared Media/Discovery run: 79/80 passed with one WebKit pending-draft detached-button timeout; final history/conversation rerun passed all 30, including that test. Build, UI typecheck and diff whitespace checks passed after the final code change. No Rust changes.
+- Chat scrolling fixes are implemented: visible-message anchoring at response application, bottom-follow through delayed layout growth and guarded chat-open completion. User confirmed December 7 that the fix resolved the issue and accepted the result; task complete.
+- Existing worktree changes, including `shared-calendar ui-concepts/`, were preserved.
+- No automated real Microsoft 365 mutations occurred. Scrolling code, tests and closeout documentation are committed locally; no push, version increment or installer dispatch.
+
+Use HANDOFF.md for the next action, TODO.md for the backlog and TAUT_HANDOFF.md for historical development notes. Older release/backlog checkpoints may be stale; verify current source and Git state.
+
+## December 7 — scrolling repair
+
+Reproduced appended-message height-delta jumps and stale pre-request scroll snapshots in both browsers. Replaced height-delta restoration with visible-message anchoring captured when applying responses; activity-name updates use the same approach. Snap to Now now jumps immediately and follows later content sizing, with observer cleanup and protection against queued scroll events cancelling that intent. Chat-open serial is captured before asynchronous loading and fulfilled open intent is cleared for unchanged cached lists. Existing open-to-latest behavior remains.
+
+Added four mocked browser scenarios for append/delayed reads, older-page anchoring and Snap/content-size behavior; scoped a pre-existing retry assertion to avoid duplicate timeline/Shared Media alerts. User confirmed the issue resolved and accepted the fix December 7; task complete. Existing unrelated presence changes and concept assets remain intact; only scrolling changes and closeout documentation are included in the local commit; no push, version increment or installer build.

@@ -1,0 +1,12 @@
+# Decisions
+
+This index records current constraints confirmed from AGENTS.md and source; historical rationale remains in TAUT_HANDOFF.md and feature documents.
+
+- Automated Microsoft 365 testing uses mocks. Real tenant mutations require explicit authorization for the particular test.
+- Selecting recipients stays local and read-only. Create a chat only on explicit Send with nonempty text; retain context if creation succeeds and sending fails.
+- Keep secrets in Rust or secure storage. Graph permission expansion requires a documented reason and user approval.
+- Installer builds and releases are manual and require explicit agreement to that release. Development pushes may run ordinary CI.
+- Profile presence controls reuse existing Rust Graph operations. Apply is explicit, uncertain requests are not repeated automatically, and refresh is required before another change.
+- December 7, 2026: HANDOFF.md is the concise resumption checkpoint; PROJECT_STATUS.md tracks current verification; TODO.md remains the backlog. TAUT_HANDOFF.md remains historical context rather than being copied into each memory file.
+
+- December 7, 2026: preserve a visible message and its offset when updating a timeline away from latest; sample at response application so user scrolling during network reads wins. Snap to Now uses an immediate jump and bottom-follow through later layout growth. Existing chat-open-to-latest behavior remains. User accepted the resulting behavior December 7; no per-chat saved reading position is introduced.
