@@ -218,3 +218,7 @@ Settings → Mail accepts clipboard HTML in Saved signature, preserving sanitize
 Settings → Mail → Thread order saves Oldest to newest (default) or Newest to oldest globally on this device, across accounts. This is a local display preference; it does not change folder-list ordering or Graph queries. Loaded conversation messages are sorted by timestamp with deterministic ID ties; missing/invalid dates sort before dated messages chronologically.
 
 Opening a conversation brings the selected email into view. A persistent toolbar shows the order and offers Jump to newest loaded and Collapse all. Newest refers only to loaded history; the existing partial-history notice and explicit Load more conversation history remain. Paging, quiet refresh and order changes preserve a visible message where scroll bounds permit. Expanded bodies retain their state when reordered. Automated tests use mocked IPC only. User verified and accepted the feature December 7, 2026; the verification platform was not specified.
+
+### High Importance acceptance — December 8, 2026
+
+User verified and accepted the existing list and header indicators. The list indicator represents the latest loaded message, while each header represents its own message. Sender importance metadata remains unchanged. Closeout reran the focused Rust selection test and mocked importance checks in Chromium/WebKit successfully; no implementation changes or real Microsoft 365 mutations.

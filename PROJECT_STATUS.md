@@ -1,6 +1,6 @@
 # Project status
 
-Verified December 7, 2026.
+Updated December 8, 2026; validation dates below apply to their respective tasks.
 
 - Package version: **1.4.4-alpha.6**. Release baseline: `8b226a4`. The scrolling closeout is committed separately; use Git for the latest hash. This does not establish remote publication or installer completion.
 - Separate uncommitted feature: profile/avatar presence panel, reusing existing status and duration commands. Implementation and mocked browser validation are complete; live Teams synchronization acceptance remains pending.
@@ -27,3 +27,7 @@ Verified all 18 mocked Chromium/WebKit layout checks, frontend production build,
 ## December 7 — Mail thread reading order
 
 Implemented Settings → Mail thread order (oldest/newest first), device-global persistence, selected-email positioning, persistent newest-loaded/collapse controls and visible-message preservation during pagination/order changes. Existing quiet-refresh anchoring and keyed message bodies are retained. No Rust/Graph permission change. Verified 131 Node tests, build/typecheck, 96 existing mocked Mail browser checks and four focused ordering checks across Chromium/WebKit (ordering checks rerun after the final fix). User verified and accepted the result December 7; task complete. Closeout rerun passed all 131 Node tests, all 100 mocked Chromium/WebKit Mail checks, build, UI typecheck and whitespace checks. Task changes are committed locally and queued for the next agreed release; no push, version increment or installer build. The user’s verification platform was not specified.
+
+## December 8 — Mail High Importance acceptance
+
+User verified and accepted the existing indicators; task complete. Graph importance metadata is retained for list, conversation and message reads. The conversation row reflects the latest loaded message; individual headers reflect their own message, never inferred from subject text. No implementation changes were needed; proposed visual refinements were not implemented. Closeout validation: focused Rust metadata-selection test and both mocked Chromium/WebKit importance checks passed. No real Microsoft 365 mutations, push, version change or installer build.

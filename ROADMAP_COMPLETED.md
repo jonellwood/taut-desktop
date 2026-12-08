@@ -155,7 +155,7 @@ See [DELETION.md](DELETION.md) for behavior, permission approval, Graph operatio
 
 ## Mail and unified discovery — 2026-11-05
 
-- [ ] Show incoming email High Importance with a clear, accessible indicator in the conversation list and message header; preserve sender importance metadata.
+- [x] Show incoming email High Importance with a clear, accessible indicator in the conversation list and message header; preserve sender importance metadata. User verified and accepted December 8, 2026; existing implementation retained.
 - [x] New Mail composer: To/Cc/Bcc, subject, existing formatting/preview, local drafts, recipient review and explicit Send; save sent copies, preserve failed drafts and prevent automatic retries after uncertain acceptance. Use existing delegated Mail.Send; mailbox-synced drafts remain a separate Mail.ReadWrite proposal.
 
 - [x] Document and obtain approval for delegated Mail.Read in MAIL.md.

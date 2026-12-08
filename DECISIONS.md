@@ -14,3 +14,5 @@ This index records current constraints confirmed from AGENTS.md and source; hist
 - December 7, 2026: divider selection suppression belongs to a Svelte action with active-pointer tracking and lifecycle cleanup. Check capture state during movement as a fallback for missing loss events observed in WebKit; retain existing keyboard resizing and width limits. User verified and accepted the fix.
 
 - December 7, 2026: Mail thread order is a device-global local display preference, defaulting to oldest first. Keep canonical loaded history chronological and derive its displayed order; do not alter Graph queries or folder-list ordering. Navigation labels explicitly say newest loaded because conversation pages are partial and not guaranteed chronologically ordered by Graph. User verified and accepted the resulting behavior December 7.
+
+- December 8, 2026: retain existing Mail importance semantics following user acceptance: conversation rows reflect the latest loaded message, and individual headers reflect their own message. Preserve Graph importance metadata without inferring urgency from subject text. Proposed visual refinements were not implemented.
