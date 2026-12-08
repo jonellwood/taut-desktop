@@ -45,3 +45,5 @@ First iOS simulator job dispatched and verified running: [Actions run 4812154451
 ## December 8 — first iOS build failure repair
 
 First iOS run reached Rust compilation and exposed four desktop-only window API calls. Those operations are now guarded for desktop; mobile floating reminder presentation is deferred. Frontend CI timeout increased to 45 minutes for 988 cases. Corrected stale presence/showcase fixtures and explicit Eastern calendar test timezone; CI assertion budget is 10 seconds. All 60 focused mocked Chromium/WebKit tests and UI typecheck pass locally. Simulator packaging now identifies the app by its platform metadata. Full CI and mobile compile/package results await retry; no desktop native builds or real Microsoft writes.
+
+Retry [48133606380](https://github.com/jonellwood/taut-desktop/actions/runs/48133606380) at `7f0c847`: **iOS simulator job succeeded**, desktop Rust job skipped. Uploaded artifact ID 16199613570 verified locally: SHA-256 and ZIP integrity pass; Info.plist confirms iPhoneSimulator, app.taut.desktop, version 1.4.4/build 6. Full frontend CI remains in progress; no full-suite success or phone readiness claimed.

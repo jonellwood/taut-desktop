@@ -20,7 +20,7 @@ First run 48121544512 reached iOS Rust compilation, failing on four desktop-only
 
 ## Unresolved issues / exact next steps
 
-Push fixes, dispatch CI on feat/message-deletion with ios_build=true and desktop_checks=false. Inspect iOS compile/package result and frontend failures. iPhone signing, OAuth, secure vault and phone UI remain future compatibility work; see IOS.md. No release tags or installers.
+Fixes committed/pushed as `7f0c847`. Retry: https://github.com/jonellwood/taut-desktop/actions/runs/48133606380 . iOS simulator job succeeded; desktop Rust job skipped. Artifact `TAUT-ios-simulator-7f0c847c3d87281f563264a380339e701d5250ac` (ID 16199613570) downloaded to `/tmp/taut-ios-48133606380` and verified: SHA-256 matches, ZIP integrity passes, app metadata identifies `app.taut.desktop`, marketing version 1.4.4, build 6, platform iPhoneSimulator. Full 988-case frontend CI suite is still running; do not claim full CI success. Next: inspect its final result and any remaining test failures. iPhone signing, OAuth, secure vault and phone UI remain future compatibility work; see IOS.md. No release tags or installers.
 
 ## Assumptions requiring confirmation
 

@@ -9,3 +9,7 @@ First-build scope is compile/package discovery. Existing mobile entry point is p
 The existing prerelease app version is retained; Tauri normalizes its Apple marketing version and the iOS build version is explicitly 6. Local initialization was blocked by missing Homebrew device tooling; runner initialization is the authoritative first build attempt.
 
 First runner attempt (48121544512) reached Rust compilation and failed on desktop-only window APIs. Mobile builds now omit unminimize, runtime window icons and floating reminder-window presentation; desktop behavior is retained. Frontend suite contains 988 mocked cases and exceeded the former 15-minute budget; budget raised to 45 minutes. Individual test failures seen before cancellation are investigated separately rather than treated as a successful suite.
+
+## First successful simulator build
+
+[Run 48133606380](https://github.com/jonellwood/taut-desktop/actions/runs/48133606380), source `7f0c847`, completed the iOS job successfully. [Simulator artifact](https://github.com/jonellwood/taut-desktop/actions/runs/48133606380/artifacts/16199613570) contains a zipped app and SHA-256 checksum. Downloaded ZIP integrity and checksum match were verified; Info.plist identifies iPhoneSimulator, `app.taut.desktop`, version 1.4.4/build 6. This verifies compilation/packaging only; simulator launch and functional acceptance remain untested. Desktop Rust job was skipped. Full mocked browser CI was still running at this checkpoint.
