@@ -1,9 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {outlookLink,mergeMail,addressFull,attachmentPreview,mailText,mailDate,mailConversations,sortMailThread} from '../src/lib/mail.ts';
-test('mail original links cannot navigate arbitrary hosts or scripts',()=>{
- for(const value of ['javascript:alert(1)','https://outlook.office.com.evil.test/mail','https://user:pass@outlook.office.com/mail','http://outlook.office.com/mail','file:///tmp/test'])assert.equal(outlookLink(value),null);
- assert.equal(outlookLink('https://outlook.office.com/mail/id/a'),'https://outlook.office.com/mail/id/a');
-});
+import {mergeMail,addressFull,attachmentPreview,mailText,mailDate,mailConversations,sortMailThread} from '../src/lib/mail.ts';
 test('mail pages deduplicate IDs and update changed summaries',()=>{assert.deepEqual(mergeMail([{id:'a',subject:'old'}],[{id:'a',subject:'new'},{id:'b',subject:'next'}]),[{id:'a',subject:'new'},{id:'b',subject:'next'}]);});
 test('mail attachments never preview active document types',()=>{
  assert.deepEqual(attachmentPreview({contentType:'text/plain',base64:'aGVsbG8='}),{text:'hello'});

@@ -2,7 +2,7 @@
 
 ## First release: optional, read-only Mail preview
 
-Add an optional Mail destination using the existing Microsoft 365 sign-in. It shows Inbox and Sent mail, paginated message summaries, a conversation reader, explicit attachment viewing/downloading, and mailbox search. Keep source labels and Open in Outlook links. Mail access begins only after opening Mail; existing chat use remains functional without mailbox consent. Selecting a message does not mark it read or change Microsoft 365 data in this first release.
+Add an optional Mail destination using the existing Microsoft 365 sign-in. It shows Inbox and Sent mail, paginated message summaries, a conversation reader, explicit attachment viewing/downloading, and mailbox search. Keep source labels. Mail access begins only after opening Mail; existing chat use remains functional without mailbox consent. Selecting a message does not mark it read or change Microsoft 365 data in this first release.
 
 Reuse TAUT themes, layout conventions, safe link handling and Rust-only token storage. Email bodies must be safely parsed/sanitized; no executable HTML, remote images, tracking pixels or automatic attachment downloads. Prefer a readable text representation initially with a clear fallback for unsupported content. Handle paging, stale responses, account changes, large attachments, permission failures, throttling and retries without wiping the current selection. Show whether history/search is partial. Search covers the signed-in user's own mailbox, not shared/delegated mailboxes.
 
@@ -47,7 +47,7 @@ The workspace toolbar now opens Search chats and mail, also available through th
 ## Rendered HTML email — 2026-11-09
 Graph reads now request HTML bodies using the existing Mail.Read permission. MailBody defaults to HTML for HTML messages with a per-message Plain text toggle; the default is now configurable in Preferences → Mail. Text messages keep the existing view. The renderer parses an inert template, reconstructs an allowlisted HTML tree (tables, headings, lists, quotes, code, emphasis), strips active elements and resource attributes, bounds size/depth/node count, and copies only bounded semantic attributes and a small fixed set of safe formatting values. Sender fonts and arbitrary sizing are discarded. Valid literal inline/legacy text, background and border colors are preserved; resource URLs, CSS variables and arbitrary CSS remain blocked.
 
-Sanitized output is displayed in a sandboxed srcdoc iframe with no sandbox allowances, no scripts and a restrictive CSP (default-src none, no base/form destinations). No changes to application CSP or native capabilities. Remote/data/CID images remain placeholders; inline files can be previewed/saved through existing explicit attachment controls. Numbered HTTP(S) links appear in a separate list with their full destination and require review plus explicit Open link before the existing native opener runs. Email does not navigate the frame. Formatted messages scroll within their bounded frame. Plain text and Open in Outlook remain available for unsupported presentation; native WKWebView validation is still manual.
+Sanitized output is displayed in a sandboxed srcdoc iframe with no sandbox allowances, no scripts and a restrictive CSP (default-src none, no base/form destinations). No changes to application CSP or native capabilities. Remote/data/CID images remain placeholders; inline files can be previewed/saved through existing explicit attachment controls. Numbered HTTP(S) links appear in a separate list with their full destination and require review plus explicit Open link before the existing native opener runs. Email does not navigate the frame. Formatted messages scroll within their bounded frame. Plain text remains available for unsupported presentation; native WKWebView validation is still manual.
 
 References: https://learn.microsoft.com/en-us/graph/api/message-get?view=graph-rest-1.0 and https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe
 
@@ -222,3 +222,7 @@ Opening a conversation brings the selected email into view. A persistent toolbar
 ### High Importance acceptance — December 8, 2026
 
 User verified and accepted the existing list and header indicators. The list indicator represents the latest loaded message, while each header represents its own message. Sender importance metadata remains unchanged. Closeout reran the focused Rust selection test and mocked importance checks in Chromium/WebKit successfully; no implementation changes or real Microsoft 365 mutations.
+
+## December 8, 2026 — Mail header cleanup
+
+Removed the Open in Outlook button from the email conversation header. Mail reading, attachment links and Calendar’s separate Outlook action retain their existing behavior. User verified and accepted the removal December 8; task complete.

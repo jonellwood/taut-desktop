@@ -31,3 +31,7 @@ Implemented Settings → Mail thread order (oldest/newest first), device-global 
 ## December 8 — Mail High Importance acceptance
 
 User verified and accepted the existing indicators; task complete. Graph importance metadata is retained for list, conversation and message reads. The conversation row reflects the latest loaded message; individual headers reflect their own message, never inferred from subject text. No implementation changes were needed; proposed visual refinements were not implemented. Closeout validation: focused Rust metadata-selection test and both mocked Chromium/WebKit importance checks passed. No real Microsoft 365 mutations, push, version change or installer build.
+
+## December 8 — Mail Outlook button removal
+
+Removed the Mail conversation header’s Open in Outlook button and its unused handler, styles and link-validation helper. Calendar’s separate action and attachment links retain their existing behavior; no Rust/Graph changes. User verified and accepted the result; task complete. Five Mail unit tests, both mocked Chromium/WebKit reading checks and UI typecheck passed again at closeout. Production build passed during implementation with existing warnings; task whitespace check passed. No real Microsoft 365 writes, push, version increment or installer build. Queued for the next agreed release.

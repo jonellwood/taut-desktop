@@ -6,6 +6,7 @@ test('mail metadata stays read-only and reading a conversation preserves chat dr
  expect(graph.calls.some(c=>c.command==='mail_page'||c.command==='mail_attachment')).toBe(false);
  await openMail(page);expect(graph.calls.filter(c=>c.command==='mail_attachment')).toHaveLength(0);
  await mailRow(page).click();await expect(page.locator('.mail-body')).toContainText('Let me know what you think.');
+ await expect(page.getByRole('button',{name:'Open in Outlook'})).toHaveCount(0);
  await expect(page.getByLabel('Unread email')).toBeVisible();expect(graph.mailMessages[0].isRead).toBe(false);
  expect(graph.calls.filter(c=>c.command==='mail_save_attachment')).toHaveLength(0);
  await page.screenshot({path:info.outputPath('mail-reading.png')});
