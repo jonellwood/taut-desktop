@@ -4,7 +4,7 @@ Updated December 8, 2026. Current source and Git state are authoritative.
 
 ## Current objective
 
-Build and install a separate fictional-data iOS simulator demo for phone layout review. No macOS/Windows native builds; iOS authentication remains deferred.
+Separate fictional-data iOS simulator demo is built, installed and visually verified. Await user layout review; no macOS/Windows native builds, and iOS authentication remains deferred.
 
 ## Changes completed / files modified
 
@@ -28,7 +28,9 @@ Previous full CI 48133606380: iOS simulator build succeeded, desktop jobs skippe
 
 ## Unresolved issues / exact next steps
 
-Demo implementation committed/pushed as `75e2827`; first demo dispatch 48141769896 will be superseded by corrected account-label build. Label correction pushed as `11da40a` (run 48142043561). Native runtime inspection then showed IPC is read-only; demo now uses a build-time module alias, verified with read-only IPC trap in all six browser checks. Push adapter correction and dispatch CI with ios_build=true, ios_demo=true, desktop_checks=false. Download/verify artifact, install app.taut.demo on the booted simulator and inspect launch. Preserve existing real app. Then user review populated layout before choosing navigation/layout changes. Phone signing and native auth/secure persistence remain future work. No release tags, installers, version change or tenant edits.
+Implementation pushed through `0855cb3`. Final demo run: https://github.com/jonellwood/taut-desktop/actions/runs/48142335694 . iOS simulator job succeeded, desktop Rust job skipped; frontend full CI still in progress at this checkpoint. Artifact ID 16208250597 downloaded to `/tmp/taut-demo-48142335694`; SHA-256 and ZIP integrity verified. Info.plist confirms `app.taut.demo`, name `TAUT Demo`, platform `iphonesimulator`. Installed and launched on iPhone 18 Pro / iOS 27.2 (PID 18158). Initial transient black launch screen cleared; screenshot `/tmp/taut-demo-launch-2.png` visually confirms demo banner, three populated conversations, Mail badge and local-data status without sign-in. Existing `app.taut.desktop` remains separate. All six demo checks reran successfully against final adapter/labels; demo/normal builds and UI typecheck passed with existing warnings.
+
+Next: user inspect populated workspaces, identify phone navigation/layout priorities, then implement the agreed layout changes. Check final frontend CI separately and track the preceding WebKit PDF focus failure without claiming it fixed. Phone signing and native auth/secure persistence remain future work. No release tags, installers, version change or tenant edits.
 
 ## Assumptions requiring confirmation
 
