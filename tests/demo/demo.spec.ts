@@ -7,7 +7,7 @@ test.beforeEach(async({page,context})=>{
 });
 test.afterEach(async({page})=>{expect(issues.get(page)).toEqual([]);});
 test('populated demo opens workspaces and sends only within the local sample chat',async({page})=>{
- await page.goto('/');await expect(page.getByLabel('Demo controls')).toContainText('No Microsoft connection');
+ await page.goto('/');await expect(page.getByLabel('Demo controls')).toContainText('No Microsoft connection');await expect(page.locator('.sidebar-foot')).toContainText('DEMO · LOCAL DATA');
  await page.getByRole('button',{name:/Alex Example/}).first().click();await expect(page.locator('.messages')).toContainText('small screen');
  const composer=page.locator('textarea').first();await composer.fill('Local demo reply');await composer.press('Enter');await expect(page.locator('.messages')).toContainText('Local demo reply');
  await page.getByRole('button',{name:'Mail',exact:true}).click();await expect(page.getByText('Mobile workspace review and next steps').first()).toBeVisible();

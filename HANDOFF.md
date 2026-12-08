@@ -10,6 +10,7 @@ Build and install a separate fictional-data iOS simulator demo for phone layout 
 
 - `src/demo/`: shared mock command backend extracted verbatim from UI fixtures, populated current-date dataset, startup IPC interception, labeled scenario controls and demo banner styles.
 - `tests/ui/fixtures.ts`: imports/re-exports shared mock backend; behavior preserved.
+- `src/App.svelte`: demo connection/account labels explicitly say local sample data, never a real Microsoft connection.
 - `src/main.ts`, `.env.demo`, `package.json`: demo-only startup and separate demo frontend build/output.
 - `src-tauri/Cargo.toml`, `src-tauri/src/lib.rs`, `src-tauri/tauri.demo.conf.json`: separate TAUT Demo app identity; native demo commands rejected, plugins/workers skipped, restricted CSP/capabilities, config selects Cargo demo feature.
 - `.github/workflows/ci.yml`: manual ios_demo input passed to init/build; demo frontend/browser checks in CI. Desktop jobs remain manual opt-in.
@@ -26,7 +27,7 @@ Previous full CI 48133606380: iOS simulator build succeeded, desktop jobs skippe
 
 ## Unresolved issues / exact next steps
 
-Commit/push demo, dispatch CI with ios_build=true, ios_demo=true, desktop_checks=false. Download/verify artifact, install app.taut.demo on the booted simulator and inspect launch. Preserve existing real app. Then user review populated layout before choosing navigation/layout changes. Phone signing and native auth/secure persistence remain future work. No release tags, installers, version change or tenant edits.
+Demo implementation committed/pushed as `75e2827`; first demo dispatch 48141769896 will be superseded by corrected account-label build. Push label correction and dispatch CI with ios_build=true, ios_demo=true, desktop_checks=false. Download/verify artifact, install app.taut.demo on the booted simulator and inspect launch. Preserve existing real app. Then user review populated layout before choosing navigation/layout changes. Phone signing and native auth/secure persistence remain future work. No release tags, installers, version change or tenant edits.
 
 ## Assumptions requiring confirmation
 
