@@ -1,7 +1,7 @@
 import {test,expect,signIn} from './fixtures';
 const category=(page:import('@playwright/test').Page,name:string)=>page.getByRole('navigation',{name:'Preferences categories'}).getByRole('button',{name,exact:true});
 test('categorized preferences preserve unfinished forms and keep footer reachable',async({page,graph},info)=>{
- await signIn(page);await page.getByRole('button',{name:'Settings',exact:true}).click();
+ graph.collaboration.writePresence=true;await signIn(page);await page.getByRole('button',{name:'Settings',exact:true}).click();
  await expect(page.getByRole('region',{name:'Appearance preferences',exact:true})).toBeVisible();
  await category(page,'Away replies').click();
  await page.getByRole('textbox',{name:'Away message',exact:true}).fill('Keep this unfinished message');

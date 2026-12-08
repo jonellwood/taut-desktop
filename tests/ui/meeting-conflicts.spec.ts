@@ -1,4 +1,6 @@
 import {test,expect} from './fixtures';
+// Calendar assertions below use Eastern local times, including on UTC CI runners.
+test.use({timezoneId:'America/New_York'});
 test('own calendar conflicts are advisory during composition and review',async({page,graph})=>{
  graph.restoredSession=true;Object.assign(graph.calendarEvents[0],{subject:'Existing appointment',start:{dateTime:'2026-11-23T17:00:00Z',timeZone:'UTC'},end:{dateTime:'2026-11-23T17:30:00Z',timeZone:'UTC'},showAs:'busy',isCancelled:false});
  await page.goto('/');await page.getByRole('button',{name:'Calendar',exact:true}).click();await page.getByRole('button',{name:'New meeting',exact:true}).click();

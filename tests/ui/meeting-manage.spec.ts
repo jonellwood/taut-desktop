@@ -1,4 +1,6 @@
 import {test,expect,me,row,alex} from './fixtures';
+// Calendar assertions below use Eastern local times, including on UTC CI runners.
+test.use({timezoneId:'America/New_York'});
 function organizer(graph:import('./fixtures').MockGraph){Object.assign(graph.calendarEvents[0],{type:'singleInstance',changeKey:'manage-v1',isOrganizer:true,isCancelled:false,isAllDay:false,isOnlineMeeting:false,body:{contentType:'text',content:'Keep this description'},attendees:[{type:'optional',emailAddress:{name:'Alex Example',address:'alex@example.test'},status:{response:'accepted'}},{type:'resource',emailAddress:{name:'River room',address:'room@example.test'},status:{response:'accepted'}}],location:{displayName:'River room'}});graph.restoredSession=true;}
 async function select(page:import('@playwright/test').Page){await page.getByRole('button',{name:'Calendar',exact:true}).click();await page.locator('.agenda .event').first().click();}
 async function edit(page:import('@playwright/test').Page){await page.getByRole('button',{name:'Edit meeting',exact:true}).click();await expect(page.getByLabel('Subject',{exact:true})).toHaveValue('Project planning');}

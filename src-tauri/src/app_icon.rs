@@ -1,5 +1,5 @@
 //! Runtime accent icons only; installed bundle icons remain unchanged.
-#[cfg(not(target_os="macos"))]
+#[cfg(all(desktop,not(target_os="macos")))]
 use tauri::Manager;
 fn pixels(accent:&str)->Result<&'static [u8],String>{
  Ok(match accent {
@@ -29,8 +29,9 @@ pub fn app_icon_accent(app:tauri::AppHandle,accent:String)->Result<(),String>{
    }
   }).map_err(|e|e.to_string())?;
  }
- #[cfg(not(target_os="macos"))]
+ #[cfg(all(desktop,not(target_os="macos")))]
  if let Some(window)=app.get_webview_window("main"){window.set_icon(tauri::image::Image::new_owned(rgba.to_vec(),256,256)).map_err(|e|e.to_string())?;}
- let _=rgba;
+ // iOS keeps its installed app icon; runtime window icons are desktop-only.
+ let _=(&app,rgba);
  Ok(())
 }

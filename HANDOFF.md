@@ -4,23 +4,24 @@ Updated December 8, 2026. Current source and Git state are authoritative.
 
 ## Current objective
 
-Commit all pending work, push development updates, and trigger the first iOS simulator build. No macOS/Windows app builds or installers.
+Repair the first iOS simulator CI failure and frontend timeout; keep macOS/Windows native builds disabled.
 
 ## Changes completed / files modified
 
-- Checkpoint pending profile status implementation/tests, AGENTS.md, ARCHITECTURE.md, roadmap notes and shared-calendar concept assets.
-- `.github/workflows/ci.yml`: desktop Rust checks require manual opt-in; manual iOS simulator build generates Xcode project, builds unsigned app and uploads checksum/artifact.
-- `.gitignore`, `src-tauri/tauri.ios.conf.json`, `IOS.md`: generated-project exclusion, iOS build version and build/compatibility notes.
-- `DECISIONS.md`, `PROJECT_STATUS.md`, `HANDOFF.md`: current decisions and checkpoint.
+- `src-tauri/src/lib.rs`: restore minimized windows only on desktop; omit floating reminder-window creation on mobile.
+- `src-tauri/src/app_icon.rs`: runtime window icons only on desktop; iOS retains installed icon.
+- `.github/workflows/ci.yml`: frontend timeout 15 → 45 minutes for 988 mocked cases; identify simulator artifact by Info.plist platform rather than assumed app name/path.
+- `playwright.config.ts`, four affected UI specs: CI assertions allow 10 seconds, calendar cases pin Eastern timezone, preferences enable mock presence permission, showcase assertion matches current release.
+- `IOS.md`, `HANDOFF.md`: failure findings and resumption checkpoint.
 
 ## Verification
 
-130 Node tests, frontend production build, UI typecheck and four focused mocked Chromium/WebKit presence checks passed. Existing frontend warnings remain. Whitespace check passed. Local iOS init stopped at missing Homebrew tooling; no generated project or native desktop build. GitHub auth/remote read succeeded with normal keychain/network access. No real Microsoft 365 writes.
+First run 48121544512 reached iOS Rust compilation, failing on four desktop-only API calls (two unminimize, set_icon, reminder window decorations). Desktop Rust job was skipped. Frontend reached 789 of 988 tests before cancellation, with seven earlier Chromium failures; full success is not claimed. Initial focused Chromium reproduction passed 28/30, identifying stale permission/headline fixtures. After correction, all 60 focused Chromium/WebKit tests passed, including PDF and calendar cases. UI typecheck and whitespace checks passed. No desktop native compilation or real Microsoft 365 writes.
 
 ## Unresolved issues / exact next steps
 
-Checkpoint `496b197` and all five earlier local commits were pushed to `origin/feat/message-deletion`. Manually dispatched `ci.yml` with `ios_build=true`, `desktop_checks=false`: https://github.com/jonellwood/taut-desktop/actions/runs/48121544512 . Verified iOS job running and desktop Rust job skipped. Build success/artifact availability is not yet established. Push CI was superseded by the manual dispatch; frontend checks also run in that dispatch. Follow-up workflow concurrency separates push from manual runs to protect the iOS build from subsequent documentation pushes. Next: inspect this run’s final result and address compile/package failures if any. No release tags. Phone signing, OAuth, secure storage, layout and native feature acceptance remain separate work; see IOS.md. Live presence acceptance remains pending.
+Push fixes, dispatch CI on feat/message-deletion with ios_build=true and desktop_checks=false. Inspect iOS compile/package result and frontend failures. iPhone signing, OAuth, secure vault and phone UI remain future compatibility work; see IOS.md. No release tags or installers.
 
 ## Assumptions requiring confirmation
 
-First artifact targets an Apple Silicon iOS Simulator; installation on the user's iPhone will need later signing/provisioning. No current user confirmation is needed for the authorized simulator build.
+No new confirmation needed for the authorized simulator retry. Simulator success will not establish phone readiness.

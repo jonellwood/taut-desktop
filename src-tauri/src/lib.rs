@@ -1088,10 +1088,11 @@ async fn calendar_reminder_card_action(app:tauri::AppHandle,auth:State<'_,AuthSt
   let mut m=state.0.lock().map_err(|_|"Calendar reminders unavailable")?;
   m.card_target(&key,&own,&session)?;
   if action=="join"{let url=reminders::join_url(current.as_ref().unwrap()).ok_or("No verified Teams link is available")?;app.opener().open_url(url,None::<&str>).map_err(|_|"Teams could not be opened")?;m.card_action(&key,&own,&session,"dismiss",notifications::now())?;}else{m.card_action(&key,&own,&session,&action,notifications::now())?;}
-  if action=="open"{if let Some(window)=app.get_webview_window("main"){let _=window.unminimize();let _=window.show();let _=window.set_focus();}}
+  if action=="open"{if let Some(window)=app.get_webview_window("main"){#[cfg(desktop)] { let _=window.unminimize(); }let _=window.show();let _=window.set_focus();}}
   Ok(())
  }).await
 }
+#[cfg(desktop)]
 fn sync_reminder_window(app:&tauri::AppHandle,state:&reminders::State,notifications:&notifications::State){
  let handle=app.clone();let state=state.clone();let notifications=notifications.clone();
  let _=app.run_on_main_thread(move||{
@@ -1106,6 +1107,10 @@ fn sync_reminder_window(app:&tauri::AppHandle,state:&reminders::State,notificati
   if !w.is_visible().unwrap_or(false){let _=w.show();}
  });
 }
+// Floating reminder windows are desktop-only. Mobile reminder presentation
+// needs its own lifecycle and UI rather than desktop window APIs.
+#[cfg(mobile)]
+fn sync_reminder_window(_app:&tauri::AppHandle,_state:&reminders::State,_notifications:&notifications::State){}
 fn scan_calendar_reminders(_app:&tauri::AppHandle,auth:&AuthState,notifications:&notifications::State,state:&reminders::State)->Result<(),String>{
  {let mut m=state.0.lock().map_err(|_|"Calendar reminders unavailable")?;if !m.status().enabled{return Ok(());}m.last_check=Some(notifications::now());m.summary="Checking Outlook reminders…".into();}
  let (own,session)={let n=notifications.0.lock().map_err(|_|"Notification state unavailable")?;let Some(own)=n.tracker.own.clone()else{state.0.lock().map_err(|_|"Calendar reminders unavailable")?.summary="Waiting for a connected Microsoft 365 account.".into();return Ok(());};(own,n.tracker.session.clone())};
@@ -1152,7 +1157,7 @@ fn setup_notifications(app:&mut tauri::App)->Result<(),Box<dyn std::error::Error
         if action.action_id()!="tap"{return;}
         let Some(note)=action.notification()else{return;};
         let opened=click_state.0.lock().ok().and_then(|mut manager|{if note.extra().get("tautSession").and_then(Value::as_str)!=Some(manager.tracker.session.as_str()){return None;}manager.tracker.click(note.id())});
-        if opened.is_some(){if let Some(window)=click_handle.get_webview_window("main"){let _=window.unminimize();let _=window.show();let _=window.set_focus();}}
+        if opened.is_some(){if let Some(window)=click_handle.get_webview_window("main"){#[cfg(desktop)] { let _=window.unminimize(); }let _=window.show();let _=window.set_focus();}}
     })?;
     let auth=AuthState(app.state::<AuthState>().0.clone());
     std::thread::spawn(move ||{

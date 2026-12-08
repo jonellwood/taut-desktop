@@ -25,7 +25,7 @@ jobs:
   frontend:
     name: Frontend and mocked UI
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -94,7 +94,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          app=$(find src-tauri/gen/apple -type d -name TAUT.app -path '*Debug-iphonesimulator*' -print -quit)
+          app=""
+          while IFS= read -r -d '' candidate; do
+            platform=$(/usr/libexec/PlistBuddy -c 'Print :DTPlatformName' "$candidate/Info.plist" 2>/dev/null || true)
+            if [ "$platform" = iphonesimulator ]; then
+              app="$candidate"
+              break
+            fi
+          done < <(find src-tauri/gen/apple -type d -name '*.app' -print0)
           test -n "$app"
           mkdir -p release-artifacts
           ditto -c -k --sequesterRsrc --keepParent "$app" release-artifacts/TAUT-ios-simulator.zip
