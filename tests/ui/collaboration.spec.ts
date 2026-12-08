@@ -28,3 +28,23 @@ test('Mail away destination stays off until explicitly enabled and retains the s
  graph.allowWrites=true;await away.getByRole('button',{name:'Enable away replies',exact:true}).click();await expect(away.getByRole('button',{name:'Disable away replies'})).toBeVisible();expect(graph.awayConfig.mail).toBe(true);expect(graph.awayConfig.message).toBe('Back tomorrow.');expect(graph.awayConfig.groups).toBe(false);
  await away.getByRole('button',{name:'Disable away replies'}).click();expect(graph.awayConfig.enabled).toBe(false);
 });
+
+test('profile presence duration and automatic status require explicit apply',async({page,graph})=>{
+ graph.collaboration.readPresence=true;graph.collaboration.writePresence=true;
+ await signIn(page);
+ const avatar=page.getByRole('button',{name:'Your status and preferences'});
+ await avatar.click();const panel=page.getByRole('dialog');
+ await expect(panel).toContainText('Reported by Microsoft 365');
+ expect(graph.writes).toEqual([]);
+ await panel.getByLabel('Status',{exact:true}).selectOption('away');
+ await panel.getByLabel('Duration',{exact:true}).selectOption('120');
+ graph.allowWrites=true;
+ await panel.getByRole('button',{name:'Apply status',exact:true}).click();
+ await expect(panel.getByRole('status')).toContainText('120 minutes');
+ await panel.getByLabel('Status',{exact:true}).selectOption('automatic');
+ await expect(panel.getByLabel('Duration',{exact:true})).toBeDisabled();
+ await panel.getByRole('button',{name:'Apply status',exact:true}).click();
+ await expect(panel.getByRole('status')).toContainText('Returned to automatic');
+ expect(graph.calls.filter(c=>c.command==='graph_set_presence').map(c=>c.args.status)).toEqual(['away','automatic']);
+ await page.keyboard.press('Escape');await expect(panel).not.toBeVisible();await expect(avatar).toBeFocused();
+});

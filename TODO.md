@@ -66,6 +66,8 @@ Keep these specific checks separate from accepted core features. They do not aut
 - [ ] Channel attachments, mentions and activity indicators.
 - [ ] Create teams/channels: research roles and standard/private/shared semantics; ordinary membership management already exists.
 - [ ] Existing-group renaming, guest/federated role handling and larger-group pagination.
+- [x] Make presence controls accessible from the profile/avatar: reuse existing status, duration and return-to-automatic operations with pending/error states and keyboard support.
+- [ ] Manually verify profile presence changes synchronize with Teams, including duration expiry and return to automatic.
 - [ ] Native presence-session management, richer status messages and broader channel discovery.
 - [ ] Participant photos and verified tenant-member/guest classification.
 - [ ] Private, per-account local People/Chat sections with many-to-many membership; never create tenant groups.

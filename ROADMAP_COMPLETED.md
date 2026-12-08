@@ -99,7 +99,7 @@ See [DELETION.md](DELETION.md) for behavior, permission approval, Graph operatio
 - [x] Implement persistent sign-in across rebuilds/restarts using macOS Keychain for refresh tokens, silent startup restoration in Rust, token rotation, and cleanup on explicit sign-out. Keep tokens out of Svelte, logs, URLs, and plaintext files; handle Keychain failures and revoked/expired grants. See [PERSISTENT_AUTH.md](PERSISTENT_AUTH.md).
 - [x] User manually verified persistent sign-in across a rebuild and explicit sign-out preventing restoration (2026-11-03).
 
-- [ ] Trusted-sender image auto-loading preference.
+- [x] Trusted-sender image auto-loading preference.
 - [x] Verified Graph presence for chat participants and loaded rosters, consistent colors, expiry and neutral failure states. User validated in the tenant.
 - [ ] Participant photos.
 - [x] Display received message reactions (including likes), grouped counts, and expandable participant lists. Reaction-only changes do not create unread/new-message indicators or notifications. Custom reactions use text-only fallback. See [REACTIONS.md](REACTIONS.md).
@@ -186,14 +186,14 @@ See [DELETION.md](DELETION.md) for behavior, permission approval, Graph operatio
 
 - [x] Mail conversation details and shared media pane: participants, date range, explicit conversation/email scope, files/images/links, source navigation, optional inline images and verified duplicate image grouping.
 
-- [ ] Mail signatures: saved signature editor, default for new mail/replies/forwards, preview and explicit per-draft control.
+- [x] Mail signatures: saved signature editor, default for new mail/replies/forwards, preview and explicit per-draft control.
 - [ ] Mail deletion with clear mailbox semantics, confirmation and recovery where supported; separate permission proposal before scope expansion.
 - [ ] Mail navigation unread counter badge, with accurate mailbox coverage and quiet background synchronization.
 - [ ] Mail right-click Mark as unread; synchronize read state with Microsoft 365 after permission review.
 - [x] People tab: deliberate coworker name/email search, presence, basic profile details and explicit Chat/Email actions. Chat reuses existing conversations or stages a local pending chat; Email opens a local addressed draft. User validated in the tenant.
 - [x] Mail Reply, Reply all and Forward: source-bound local drafts, recipient review, original context and explicit Graph send actions using approved Mail.Send.
 
-- [ ] Later appearance polish: optionally match the macOS Dock icon's T/ mark and border to the selected TAUT accent, updating when the accent changes. Retain amber as the default and preserve the recognizable icon shape; investigate native runtime icon support when scheduled.
+- [x] Later appearance polish: optionally match the macOS Dock icon's T/ mark and border to the selected TAUT accent, updating when the accent changes. Retain amber as the default and preserve the recognizable icon shape; investigate native runtime icon support when scheduled.
 
 - [x] People directory second pass: account/tenant-scoped cached roster; show cached results immediately, background refresh with last-updated/error status, explicit refresh, pagination and refresh selected profile on click. Add name sorting and local filters. Clear the current directory on sign-out; isolate cached rosters across accounts.
 - [x] People profiles: richer job/contact/organization details after reviewing required delegated permissions and obtaining approval for any scope expansion.

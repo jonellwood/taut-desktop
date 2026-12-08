@@ -92,6 +92,7 @@
  import { messagePreview, previewUnread, type ChatPreview } from './lib/chat-summary';
  import AwaySettings from './lib/AwaySettings.svelte';
  import OwnStatus from './lib/OwnStatus.svelte';
+ import ProfileStatus from './lib/ProfileStatus.svelte';
  import {describePresence,type Presence} from './lib/presence';
  import SharedMedia from './lib/SharedMedia.svelte';
  import {safeMessageLink} from './lib/message-body';
@@ -163,6 +164,14 @@
    const offset=presenceOffset%Math.max(1,all.length);const ids=[ownId,...all.slice(offset,offset+600)].filter((id,i,a)=>id&&a.indexOf(id)===i);presenceOffset=offset+600;
    try{const r=await invoke<{value:Omit<Presence,'seen'>[]}>('graph_presence',{ids});if(session!==nameSession)return;const next={...presenceCache};for(const id of ids)delete next[id.toLowerCase()];for(const row of r.value??[])next[row.id.toLowerCase()]={...row,seen:Date.now()};presenceCache=next;}catch{if(session===nameSession)presenceCache={};}finally{presenceBusy=false;}
  }
+ async function refreshOwnPresence(){
+   const account=ownId;
+   const result=await invoke<{value:Omit<Presence,'seen'>[]}>('graph_presence',{ids:[account]});
+   if(account!==ownId||!isLive)throw new Error('Account changed');
+   const row=result.value.find(row=>row.id.toLowerCase()===account.toLowerCase());
+   if(!row)throw new Error('Status unavailable');
+   presenceCache={...presenceCache,[account.toLowerCase()]:{...row,seen:Date.now()}};
+ }
  let chats:Conversation[]= $state([]);
  let knownChats:ApiChat[]=$state([]);
  let isLive=$state(false);
@@ -233,6 +242,7 @@
  function discoverMail(message:MailMessage){discoveryOpen=false;chatEmailDraft=null;mailRecipient='';mailOpen=message;mailNavigation++;mode='mail';sidebarOpen=true;}
  let paletteOpen=$state(false);
  let settingsOpen=$state(false);
+ let profileStatusOpen=$state(false);
  let whatsNewOpen=$state(false),releaseNoticeReady=$state(false),releaseNoticeChecked=$state(false);
  const releaseNoticeKey='taut-whats-new-seen';
  onMount(()=>{releaseNoticeReady=true;});
@@ -425,7 +435,7 @@
    return dateKey(date.toISOString())===dateKey(new Date().toISOString())?date.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):date.toLocaleDateString();
  }
  function markVisibleRead(){
-   if(!isLive||!selectedReadEligible||!chatWritePermission||reauthRequired||authBusy||unreadBusy===selectedId||pinMenuId||mode!=='chats'||changeTarget||emojiTarget||newChatOpen||settingsOpen||whatsNewOpen||paletteOpen||discoveryOpen||lightbox||document.hidden||!document.hasFocus()||!messageViewport||messageViewport.scrollHeight-messageViewport.scrollTop-messageViewport.clientHeight>2)return;
+   if(!isLive||!selectedReadEligible||!chatWritePermission||reauthRequired||authBusy||unreadBusy===selectedId||pinMenuId||mode!=='chats'||changeTarget||emojiTarget||newChatOpen||settingsOpen||profileStatusOpen||whatsNewOpen||paletteOpen||discoveryOpen||lightbox||document.hidden||!document.hasFocus()||!messageViewport||messageViewport.scrollHeight-messageViewport.scrollTop-messageViewport.clientHeight>2)return;
    const chat=chats.find(c=>c.id===selectedId);if(!chat||chat.hidden||!chat.unread||chat.id.startsWith('pending:'))return;
    const raw=knownChats.find(c=>c.id===chat.id);
    const latest=[...chat.messages].reverse().find(m=>!m.activity);
@@ -741,7 +751,7 @@
    readAttempts.clear();selectedReadEligible=false;readSelection++;readError='';chatWritePermission=false;showHidden=false;confirmedDeleted.clear();uncertainChanges.clear();uncertainReactions.clear();emojiTarget=null;imageVersions.clear();imageCache={};imageErrors={};imageLoading={};lightbox=null;hiddenOverrides={};changeTarget=null;chatListSerial++;
    nameSession++;replyDrafts={};formattedDrafts={};formattedReplies={};replyErrors={};replyUncertain={};channelDrafts={};channelSearchTarget=null;leftGroupIds.clear();groupMemberPermission=false;activityNames={};attemptedNames.clear();nameRetryAfter=0;
    attachmentDrafts={};attachmentProgress={};attachmentInputNotice='';fileDragActive=false;attachmentPermission=false;
-   awayEnabled=false;presenceCache={};collaboration={readPresence:false,writePresence:false,teamRead:false,teamWrite:false,channelWrite:false};knownChats=[];drafts={};isLive=false;chats=[];selectedId='';draft='';openChatSerial++;
+   profileStatusOpen=false;awayEnabled=false;presenceCache={};collaboration={readPresence:false,writePresence:false,teamRead:false,teamWrite:false,channelWrite:false};knownChats=[];drafts={};isLive=false;chats=[];selectedId='';draft='';openChatSerial++;
    try{await invoke('sign_out');}catch(e){authError=String(e);}finally{authBusy=false;}
    sendError='';chats=[];
    historyExpanded={};historyNext={};historyBusy={};historyError={};selectedId='';draft='';signedInName='';ownId='';syncIssues={messages:false,chats:false};syncStatus='idle';
@@ -1156,6 +1166,7 @@
    finally{operationBusy=false;}
  }
 </script>
+{#if profileStatusOpen&&isLive}{#key ownId}<ProfileStatus {ownId} name={signedInName} label={userPresence(ownId).label} color={userPresence(ownId).color} permitted={collaboration.writePresence} onRefresh={refreshOwnPresence} onClose={()=>{profileStatusOpen=false;setTimeout(()=>document.querySelector<HTMLButtonElement>('.my-avatar')?.focus(),0);}}/>{/key}{/if}
 <svelte:window onclick={closePinMenu} onkeydown={keys} onfocus={windowFocused}/>
 <div use:attachmentInput={{enabled:canStageFiles,onFiles:files=>{void stageFiles(files)},onError:message=>attachmentInputNotice=message,onDrag:active=>fileDragActive=active}} class="app" class:dense style={`--sidebar-width:${sidebarWidth}px`}>
  <div class="layout-bar"><span class="layout-caption">TAUT <span>/ YOUR WORKSPACE</span></span><button type="button" class="unified-search-launch" disabled={!isLive} aria-label="Search chats, mail, files and calendar" onclick={()=>discoveryOpen=true}><Search size={16}/><span>Search chats, mail, files and calendar</span></button><div class="layout-controls" role="toolbar" aria-label="Workspace layout">
@@ -1175,7 +1186,7 @@
   <div class="rail-bottom">
    <button class="rail-button" title="Command Palette (⌘⇧K)" aria-label="Command Palette" onclick={openPalette}><Command size={20}/></button>
    <button class="rail-button" title="Settings" aria-label="Settings" onclick={()=>settingsOpen=true}><Settings size={20}/></button>
-   <button class="my-avatar" aria-label="Your status and preferences" disabled={!isLive} onclick={()=>{settingsPage='Presence & status';settingsOpen=true}} title={signedInName?`${signedInName} · ${userPresence(ownId).label}`:"Not signed in"}>{signedInName? signedInName[0]:"—"}{#if isLive}<i class="own-presence-dot" style:background={userPresence(ownId).color} aria-hidden="true"></i>{/if}</button>
+   <button class="my-avatar" tabindex="0" aria-label="Your status and preferences" disabled={!isLive} onclick={()=>profileStatusOpen=true} title={signedInName?`${signedInName} · ${userPresence(ownId).label}`:"Not signed in"}>{signedInName? signedInName[0]:"—"}{#if isLive}<i class="own-presence-dot" style:background={userPresence(ownId).color} aria-hidden="true"></i>{/if}</button>
   </div>
  </aside>
  {#if sidebarOpen&&mode!=='files'&&mode!=='desk'&&mode!=='calendar'&&mode!=='teams'&&mode!=='mail'&&mode!=='people'}

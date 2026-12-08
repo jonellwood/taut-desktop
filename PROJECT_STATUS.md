@@ -3,11 +3,11 @@
 Updated December 8, 2026; validation dates below apply to their respective tasks.
 
 - Package version: **1.4.4-alpha.6**. Release baseline: `8b226a4`. The scrolling closeout is committed separately; use Git for the latest hash. This does not establish remote publication or installer completion.
-- Separate uncommitted feature: profile/avatar presence panel, reusing existing status and duration commands. Implementation and mocked browser validation are complete; live Teams synchronization acceptance remains pending.
+- Profile/avatar presence panel, reusing existing status and duration commands. Implementation and mocked browser validation are complete; live Teams synchronization acceptance remains pending.
 - Build and UI typecheck passed December 7; nine existing Svelte warnings and bundle-size warnings remain. Four focused mocked presence checks passed across Chromium/WebKit.
 - Scrolling validation: all 12 history/scrolling checks passed across Chromium/WebKit. Broader chat/history/Shared Media/Discovery run: 79/80 passed with one WebKit pending-draft detached-button timeout; final history/conversation rerun passed all 30, including that test. Build, UI typecheck and diff whitespace checks passed after the final code change. No Rust changes.
 - Chat scrolling fixes are implemented: visible-message anchoring at response application, bottom-follow through delayed layout growth and guarded chat-open completion. User confirmed December 7 that the fix resolved the issue and accepted the result; task complete.
-- Existing worktree changes, including `shared-calendar ui-concepts/`, were preserved.
+- Existing profile work and shared-calendar concept assets are included in the December 8 checkpoint.
 - No automated real Microsoft 365 mutations occurred. Scrolling code, tests and closeout documentation are committed locally; no push, version increment or installer dispatch.
 
 Use HANDOFF.md for the next action, TODO.md for the backlog and TAUT_HANDOFF.md for historical development notes. Older release/backlog checkpoints may be stale; verify current source and Git state.
@@ -35,3 +35,7 @@ User verified and accepted the existing indicators; task complete. Graph importa
 ## December 8 — Mail Outlook button removal
 
 Removed the Mail conversation header’s Open in Outlook button and its unused handler, styles and link-validation helper. Calendar’s separate action and attachment links retain their existing behavior; no Rust/Graph changes. User verified and accepted the result; task complete. Five Mail unit tests, both mocked Chromium/WebKit reading checks and UI typecheck passed again at closeout. Production build passed during implementation with existing warnings; task whitespace check passed. No real Microsoft 365 writes, push, version increment or installer build. Queued for the next agreed release.
+
+## December 8 — iOS build preparation
+
+User authorized committing all pending files, pushing development updates and starting the first iOS simulator build, without macOS or Windows app builds. Profile presence code, tests, architecture instructions and shared-calendar concept assets are checkpointed together. Validation: all 130 Node tests, frontend production build, UI typecheck and four focused mocked Chromium/WebKit presence tests passed; existing Svelte/bundle warnings remain. CI desktop Rust jobs are now manual opt-in; the separate manual iOS job generates Xcode files and builds an unsigned ARM64 simulator artifact. See IOS.md. No real Microsoft 365 writes, desktop installers or version increment. Remote build results are recorded in HANDOFF.md.

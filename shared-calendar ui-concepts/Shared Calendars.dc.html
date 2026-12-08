@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:oklch(0.13 0.004 265);color:oklch(0.95 0.003 265);font-family:Geist,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:oklch(0.82 0.12 165)}a:hover{color:oklch(0.9 0.08 165)}
+input,textarea,button{font-family:inherit}
+*{box-sizing:border-box}
+</style>
+</helmet>
+<section data-screen-label="Turn 1" style="padding:64px;display:flex;flex-direction:column;gap:40px">
+<div style="display:flex;flex-direction:column;gap:8px;max-width:900px">
+<div style="font-family:'Geist Mono',monospace;font-size:12px;letter-spacing:0.08em;color:oklch(0.62 0.01 265)">TURN 1 · SHARED CALENDARS FOR LARGE ORGS</div>
+<div style="font-size:32px;font-weight:600;letter-spacing:-0.02em">Three directions</div>
+<div style="font-size:16px;line-height:1.5;color:oklch(0.74 0.01 265);text-wrap:pretty">All three are clickable and use the same data, so a meeting booked in one concept shows up in the others. <a href="#1a">1a</a> is about seeing every calendar at once, <a href="#1b">1b</a> is about finding a time, and <a href="#1c">1c</a> is about typing a meeting into existence.</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:72px;align-items:flex-start">
+
+<div id="1a" style="display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;align-items:center;gap:12px">
+<span style="font-family:'Geist Mono',monospace;font-size:13px;font-weight:500;padding:4px 8px;border-radius:6px;background:oklch(0.82 0.12 165);color:oklch(0.2 0.03 165)">1a</span>
+<span style="font-size:20px;font-weight:600">Lanes</span>
+<span style="font-size:15px;color:oklch(0.74 0.01 265)">Each calendar gets its own row on one time axis, so events never pile up behind “+3 more”. To propose a time, drag across any lane.</span>
+</div>
+<div data-screen-label="1a Lanes" style="width:1440px;height:880px;border-radius:14px;overflow:hidden;display:flex;background:oklch(0.17 0.005 265);border:1px solid oklch(0.28 0.006 265);user-select:none">
+<div style="width:48px;flex:none;background:oklch(0.15 0.005 265);border-right:1px solid oklch(0.26 0.006 265);display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:16px">
+<div style="width:20px;height:20px;border-radius:5px;border:1.5px solid oklch(0.62 0.01 265)"></div>
+<div style="width:20px;height:20px;border-radius:5px;background:oklch(0.82 0.12 165)"></div>
+<div style="width:20px;height:20px;border-radius:5px;border:1.5px solid oklch(0.62 0.01 265)"></div>
+<div style="width:20px;height:20px;border-radius:50%;border:1.5px solid oklch(0.62 0.01 265)"></div>
+</div>
+<div style="width:250px;flex:none;background:oklch(0.195 0.005 265);border-right:1px solid oklch(0.28 0.006 265);display:flex;flex-direction:column;min-height:0">
+<div style="padding:16px 16px 12px;display:flex;flex-direction:column;gap:12px">
+<div style="font-size:13px;font-weight:600;letter-spacing:0.02em">Calendars</div>
+<input value="{{ q }}" onChange="{{ onQ }}" placeholder="Search people, rooms, teams…" style="width:100%;height:34px;border-radius:8px;border:1px solid oklch(0.3 0.006 265);background:oklch(0.165 0.005 265);color:oklch(0.95 0.003 265);padding:0 10px;font-size:13px;outline:none">
+</div>
+<div style="flex:1;overflow:auto;padding:0 8px 16px;display:flex;flex-direction:column;gap:14px">
+<sc-for list="{{ aSide }}" as="g" hint-placeholder-count="4">
+<div style="display:flex;flex-direction:column;gap:2px">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:4px 8px">
+<span style="font-size:11px;font-family:'Geist Mono',monospace;letter-spacing:0.08em;color:oklch(0.62 0.01 265)">{{ g.label }}</span>
+<button onClick="{{ g.toggleAll }}" style="border:none;background:none;color:oklch(0.62 0.01 265);font-size:11px;font-family:'Geist Mono',monospace;cursor:pointer;padding:0">{{ g.count }}</button>
+</div>
+<sc-for list="{{ g.items }}" as="c" hint-placeholder-count="2">
+<div style="display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:7px;cursor:pointer" style-hover="background:oklch(0.235 0.006 265)">
+<div onClick="{{ c.toggle }}" style="display:flex;align-items:center;gap:10px;flex:1;min-width:0">
+<div style="width:13px;height:13px;border-radius:4px;flex:none;border:1.5px solid {{ c.ring }};background:{{ c.sw }}"></div>
+<div style="display:flex;flex-direction:column;min-width:0">
+<span style="font-size:13px;color:{{ c.tc }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.name }}</span>
+</div>
+</div>
+<button onClick="{{ c.only }}" title="Show only this calendar" style="border:none;background:none;color:oklch(0.62 0.01 265);font-size:11px;cursor:pointer;padding:0 2px">only</button>
+</div>
+</sc-for>
+</div>
+</sc-for>
+<sc-if value="{{ aHasDir }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:2px">
+<div style="padding:4px 8px;font-size:11px;font-family:'Geist Mono',monospace;letter-spacing:0.08em;color:oklch(0.62 0.01 265)">DIRECTORY</div>
+<sc-for list="{{ aDir }}" as="d" hint-placeholder-count="1">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:7px">
+<div style="display:flex;flex-direction:column"><span style="font-size:13px">{{ d.name }}</span><span style="font-size:11px;color:oklch(0.62 0.01 265)">{{ d.meta }}</span></div>
+<button onClick="{{ d.add }}" style="border:1px solid oklch(0.34 0.006 265);background:none;color:oklch(0.95 0.003 265);font-size:12px;border-radius:6px;padding:4px 8px;cursor:pointer">Add</button>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ aHint }}" hint-placeholder-val="{{ true }}">
+<div style="padding:8px;font-size:12px;line-height:1.5;color:oklch(0.62 0.01 265)">Search the directory to add calendars. Try “studio”, “gus” or “finance”.</div>
+</sc-if>
+</div>
+</div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column">
+<div style="height:56px;flex:none;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid oklch(0.28 0.006 265)">
+<button onClick="{{ aPrev }}" style="width:30px;height:30px;border-radius:7px;border:1px solid oklch(0.3 0.006 265);background:none;color:oklch(0.95 0.003 265);cursor:pointer">‹</button>
+<button onClick="{{ aNext }}" style="width:30px;height:30px;border-radius:7px;border:1px solid oklch(0.3 0.006 265);background:none;color:oklch(0.95 0.003 265);cursor:pointer">›</button>
+<span style="font-size:17px;font-weight:600;margin-left:6px">{{ aDayLabel }}</span>
+<span style="flex:1"></span>
+<span style="font-size:12px;color:oklch(0.62 0.01 265)">{{ aCountLabel }}</span>
+</div>
+<div style="display:flex;flex:none;border-bottom:1px solid oklch(0.28 0.006 265)">
+<div style="width:168px;flex:none"></div>
+<div style="flex:1;position:relative;height:30px;margin-right:16px">
+<sc-for list="{{ aHours }}" as="h" hint-placeholder-count="10">
+<span style="position:absolute;left:{{ h.l }}%;top:9px;font-family:'Geist Mono',monospace;font-size:11px;color:oklch(0.62 0.01 265);transform:translateX(-50%)">{{ h.t }}</span>
+</sc-for>
+</div>
+</div>
+<div style="display:flex;flex:none;border-bottom:1px solid oklch(0.28 0.006 265);background:oklch(0.185 0.005 265)">
+<div style="width:168px;flex:none;padding:10px 16px;display:flex;flex-direction:column;gap:2px">
+<span style="font-size:12px;font-weight:600">Availability</span>
+<span style="font-size:11px;color:oklch(0.62 0.01 265)">{{ aPeopleLabel }}</span>
+</div>
+<div onMouseDown="{{ aDown }}" style="flex:1;margin-right:16px;display:flex;align-items:stretch;padding:10px 0;cursor:crosshair;position:relative">
+<sc-for list="{{ aComp }}" as="k" hint-placeholder-count="40">
+<div title="{{ k.tip }}" style="flex:1;margin-right:1px;border-radius:2px;background:{{ k.bg }}"></div>
+</sc-for>
+<sc-if value="{{ aGhost.show }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;top:4px;bottom:4px;left:{{ aGhost.l }}%;width:{{ aGhost.w }}%;border:2px solid oklch(0.95 0.003 265);border-radius:4px;pointer-events:none"></div>
+</sc-if>
+</div>
+</div>
+<div style="flex:1;overflow:auto;padding-bottom:24px">
+<sc-for list="{{ aLaneGroups }}" as="lg" hint-placeholder-count="3">
+<div style="display:flex;flex-direction:column">
+<div style="padding:12px 16px 4px;font-size:11px;font-family:'Geist Mono',monospace;letter-spacing:0.08em;color:oklch(0.62 0.01 265)">{{ lg.label }}</div>
+<sc-for list="{{ lg.lanes }}" as="ln" hint-placeholder-count="2">
+<div style="display:flex;border-bottom:1px solid oklch(0.235 0.006 265)">
+<div style="width:168px;flex:none;display:flex;align-items:center;gap:10px;padding:0 16px;height:{{ ln.h }}px">
+<div style="width:26px;height:26px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;background:{{ ln.avBg }};color:{{ ln.sw }}">{{ ln.ini }}</div>
+<div style="display:flex;flex-direction:column;min-width:0">
+<span style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ ln.name }}</span>
+<span style="font-size:11px;color:oklch(0.62 0.01 265)">{{ ln.meta }}</span>
+</div>
+</div>
+<div onMouseDown="{{ aDown }}" style="flex:1;margin-right:16px;position:relative;cursor:crosshair;height:{{ ln.h }}px;background-image:repeating-linear-gradient(to right, oklch(0.25 0.006 265) 0 1px, transparent 1px 10%)">
+<sc-for list="{{ ln.events }}" as="ev" hint-placeholder-count="2">
+<div title="{{ ev.tip }}" onMouseDown="{{ ev.down }}" onClick="{{ ev.click }}" style="position:absolute;left:{{ ev.l }}%;width:{{ ev.w }}%;top:{{ ev.top }}px;height:26px;border-radius:5px;padding:0 7px;display:flex;align-items:center;gap:6px;overflow:hidden;cursor:pointer;background:{{ ev.bg }};box-shadow:inset 0 0 0 {{ ev.ring }}px oklch(0.95 0.003 265)">
+<span style="font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ ev.t }}</span>
+</div>
+</sc-for>
+<sc-if value="{{ ln.ghost }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;top:2px;bottom:2px;left:{{ ln.gl }}%;width:{{ ln.gw }}%;border-radius:5px;background:{{ ln.gBg }};border:1.5px dashed {{ ln.gBorder }};pointer-events:none"></div>
+</sc-if>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="width:310px;flex:none;background:oklch(0.195 0.005 265);border-left:1px solid oklch(0.28 0.006 265);display:flex;flex-direction:column;min-height:0">
+<sc-if value="{{ aMode.draft }}" hint-placeholder-val="{{ false }}">
+<div style="padding:20px;display:flex;flex-direction:column;gap:18px;overflow:auto">
+<div style="font-size:11px;font-family:'Geist Mono',monospace;letter-spacing:0.08em;color:oklch(0.82 0.12 165)">NEW MEETING</div>
+<input value="{{ dTitle }}" onChange="{{ onDTitle }}" placeholder="Title" autofocus="{{ true }}" style="width:100%;border:none;border-bottom:1px solid oklch(0.32 0.006 265);background:none;color:oklch(0.95 0.003 265);font-size:20px;font-weight:600;padding:4px 0 8px;outline:none">
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:14px">{{ aDraft.time }}</span><span style="font-size:12px;color:oklch(0.62 0.01 265)">{{ aDraft.sub }}</span></div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="font-size:12px;font-weight:600">{{ aDraft.attLabel }}</div>
+<sc-for list="{{ aInv }}" as="p" hint-placeholder-count="4">
+<div style="display:flex;align-items:center;gap:10px;padding:6px 0">
+<div style="width:24px;height:24px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;background:{{ p.avBg }};color:{{ p.sw }}">{{ p.ini }}</div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-size:13px">{{ p.name }}</span><span style="font-size:11px;color:{{ p.stc }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.status }}</span></div>
+<button onClick="{{ p.remove }}" style="border:none;background:none;color:oklch(0.62 0.01 265);cursor:pointer;font-size:15px">×</button>
+</div>
+</sc-for>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="font-size:12px;font-weight:600">Room</div>
+<sc-for list="{{ aRooms }}" as="r" hint-placeholder-count="2">
+<button onClick="{{ r.pick }}" style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer;background:oklch(0.17 0.005 265);color:oklch(0.95 0.003 265);font-size:13px;border:1.5px solid {{ r.border }}">
+<span>{{ r.name }}</span><span style="font-size:11px;color:{{ r.stc }}">{{ r.status }}</span>
+</button>
+</sc-for>
+</div>
+<div style="display:flex;gap:8px">
+<button onClick="{{ aCreate }}" style="flex:1;height:36px;border:none;border-radius:8px;background:oklch(0.82 0.12 165);color:oklch(0.2 0.03 165);font-weight:600;font-size:13px;cursor:pointer">Send invites</button>
+<button onClick="{{ aCancel }}" style="height:36px;padding:0 14px;border:1px solid oklch(0.32 0.006 265);border-radius:8px;background:none;color:oklch(0.95 0.003 265);font-size:13px;cursor:pointer">Cancel</button>
+</div>
+<div style="font-size:11px;color:oklch(0.62 0.01 265)">Drag the time again to adjust · Esc to cancel</div>
+</div>
+</sc-if>
+<sc-if value="{{ aMode.sel }}" hint-placeholder-val="{{ false }}">
+<div style="padding:20px;display:flex;flex-direction:column;gap:18px">
+<div style="font-size:11px;font-family:'Geist Mono',monospace;letter-spacing:0.08em;color:oklch(0.62 0.01 265)">EVENT</div>
+<div style="font-size:20px;font-weight:600;line-height:1.25">{{ aSel.t }}</div>
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:14px">{{ aSel.time }}</span><span style="font-size:12px;color:oklch(0.62 0.01 265)">{{ aSel.dur }}</span></div>
+<sc-if value="{{ aSel.priv }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;line-height:1.5;color:oklch(0.74 0.01 265)">This calendar only shares free/busy. Details are private.</div></sc-if>
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="font-size:12px;font-weight:600">On these calendars</div>
+<sc-for list="{{ aSel.cals }}" as="c" hint-placeholder-count="2">
+<div style="display:flex;align-items:center;gap:10px;padding:4px 0"><div style="width:10px;height:10px;border-radius:50%;background:{{ c.sw }}"></div><span style="font-size:13px">{{ c.name }}</span></div>
+</sc-for>
+</div>
+<div style="display:flex;gap:8px">
+<button onClick="{{ aDel }}" style="height:34px;padding:0 14px;border:1px solid oklch(0.32 0.006 265);border-radius:8px;background:none;color:oklch(0.95 0.003 265);font-size:13px;cursor:pointer">Delete</button>
+<button onClick="{{ aClose }}" style="height:34px;padding:0 14px;border:none;border-radius:8px;background:none;color:oklch(0.74 0.01 265);font-size:13px;cursor:pointer">Close</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ aMode.idle }}" hint-placeholder-val="{{ true }}">
+<div style="padding:20px;display:flex;flex-direction:column;gap:18px">
+<div style="font-size:11px;font-family:'Geist Mono',monospace;letter-spacing:0.08em;color:oklch(0.62 0.01 265)">OPEN FOR EVERYONE VISIBLE</div>
+<div style="font-size:13px;line-height:1.5;color:oklch(0.74 0.01 265)">These gaps are free for all people you have toggled on. Click one to start a meeting, or drag on any lane.</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<sc-for list="{{ aRuns }}" as="r" hint-placeholder-count="3">
+<button onClick="{{ r.pick }}" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:8px;border:1px solid oklch(0.3 0.006 265);background:oklch(0.17 0.005 265);color:oklch(0.95 0.003 265);cursor:pointer" style-hover="border-color:oklch(0.82 0.12 165)">
+<span style="font-family:'Geist Mono',monospace;font-size:13px">{{ r.label }}</span><span style="font-size:12px;color:oklch(0.82 0.12 165)">{{ r.len }}</span>
+</button>
+</sc-for>
+<sc-if value="{{ aNoRuns }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;color:oklch(0.8 0.12 60)">No shared gap of 30 minutes or more. Toggle someone off to widen the search.</div></sc-if>
+</div>
+</div>
+</sc-if>
+</div>
+</div>
+</div>
+
+<div id="1b" style="display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;align-items:center;gap:12px">
+<span style="font-family:'Geist Mono',monospace;font-size:13px;font-weight:500;padding:4px 8px;border-radius:6px;background:oklch(0.82 0.12 165);color:oklch(0.2 0.03 165)">1b</span>
+<span style="font-size:20px;font-weight:600">Overlap</span>
+<span style="font-size:15px;color:oklch(0.74 0.01 265)">You pick the people and rooms; the week shows only how much they overlap. Optional guests show as softer conflicts and never block a slot.</span>
+</div>
+<div data-screen-label="1b Overlap" style="width:1440px;height:880px;border-radius:14px;overflow:hidden;display:flex;background:oklch(0.17 0.005 265);border:1px solid oklch(0.28 0.006 265);user-select:none">
+<div style="width:48px;flex:none;background:oklch(0.15 0.005 265);border-right:1px solid oklch(0.26 0.006 265);display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:16px">
+<div style="width:20px;height:20px;border-radius:5px;border:1.5px solid oklch(0.62 0.01 265)"></div>
+<div style="width:20px;height:20px;border-radius:5px;background:oklch(0.82 0.12 165)"></div>
+<div style="width:20px;height:20px;border-radius:5px;border:1.5px solid oklch(0.62 0.01 265)"></div>
+<div style="width:20px;height:20px;border-radius:50%;border:1.5px solid oklch(0.62 0.01 265)"></div>
+</div>
+<div style="width:290px;flex:none;background:oklch(0.195 0.005 265);border-right:1px solid oklch(0.28 0.006 265);display:flex;flex-direction:column;min-height:0">
+<div style="padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:13px;font-weight:600">Who needs to be there</span><span style="font-size:11px;color:oklch(0.62 0.01 265)">{{ bCount }}</span></div>
+<div style="position:relative">
+<input value="{{ bQ }}" onChange="{{ onBQ }}" placeholder="Add a person, room or team…" style="width:100%;height:34px;border-radius:8px;border:1px solid oklch(0.3 0.006 265);background:oklch(0.165 0.005 265);color:oklch(0.95 0.003 265);padding:0 10px;font-size:13px;outline:none">
+<sc-if value="{{ bHasRes }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;top:38px;left:0;right:0;z-index:5;background:oklch(0.235 0.006 265);border:1px solid oklch(0.32 0.006 265);border-radius:8px;padding:4px;display:flex;flex-direction:column;box-shadow:0 12px 30px oklch(0 0 0 / 0.4)">
+<sc-for list="{{ bRes }}" as="r" hint-placeholder-count="3">
+<button onClick="{{ r.add }}" style="display:flex;justify-content:space-between;align-items:center;padding:8px;border:none;border-radius:6px;background:none;color:oklch(0.95 0.003 265);font-size:13px;cursor:pointer;text-align:left" style-hover="background:oklch(0.28 0.006 265)"><span>{{ r.name }}</span><span style="font-size:11px;color:oklch(0.62 0.01 265)">{{ r.meta }}</span></button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</div>
+<div style="flex:1;overflow:auto;padding:0 8px 16px;display:flex;flex-direction:column;gap:2px">
+<sc-for list="{{ bAttV }}" as="a" hint-placeholder-count="5">
+<div style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;background:{{ a.hl }}">
+<div style="width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;background:{{ a.avBg }};color:{{ a.sw }}">{{ a.ini }}</div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ a.name }}</span><span style="font-size:11px;color:{{ a.stc }}">{{ a.status }}</span></div>
+<button onClick="{{ a.toggle }}" title="Required / optional" style="height:24px;padding:0 8px;border-radius:12px;font-size:11px;cursor:pointer;border:1px solid oklch(0.34 0.006 265);background:{{ a.tBg }};color:{{ a.tC }}">{{ a.tLabel }}</button>
+<button onClick="{{ a.remove }}" style="border:none;background:none;color:oklch(0.62 0.01 265);cursor:pointer;font-size:15px;padding:0 2px">×</button>
+</div>
+</sc-for>
+</div>
+<div style="padding:14px 16px;border-top:1px solid oklch(0.28 0.006 265);font-size:12px;line-height:1.5;color:oklch(0.62 0.01 265)">Hover the grid to see who is busy. Click a chip to switch someone between required and optional.</div>
+</div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column">
+<div style="height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid oklch(0.28 0.006 265)">
+<span style="font-size:17px;font-weight:600">Week of 23 Nov</span>
+<span style="flex:1"></span>
+<div style="display:flex;align-items:center;gap:14px;font-size:12px;color:oklch(0.74 0.01 265)">
+<span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:oklch(0.82 0.12 165 / 0.45)"></span>All free</span>
+<span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:oklch(0.82 0.12 165 / 0.18)"></span>Optional busy</span>
+<span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:oklch(0.5 0.006 265)"></span>Required busy</span>
+</div>
+</div>
+<div onMouseLeave="{{ bLeave }}" style="flex:1;display:flex;padding:12px 20px 0 8px;min-height:0">
+<div style="width:52px;flex:none;padding-top:34px;position:relative">
+<sc-for list="{{ bTimes }}" as="t" hint-placeholder-count="10">
+<div style="height:52px;font-family:'Geist Mono',monospace;font-size:11px;color:oklch(0.62 0.01 265);text-align:right;padding-right:10px;transform:translateY(-7px)">{{ t }}</div>
+</sc-for>
+</div>
+<sc-for list="{{ bCols }}" as="col" hint-placeholder-count="5">
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;padding:0 3px">
+<div style="height:34px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;color:oklch(0.74 0.01 265)">{{ col.label }}</div>
+<div style="position:relative;display:flex;flex-direction:column">
+<sc-for list="{{ col.cells }}" as="c" hint-placeholder-count="20">
+<div onMouseEnter="{{ c.enter }}" style="height:26px;border-top:1px solid {{ c.bt }};background:{{ c.bg }};display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font-family:'Geist Mono',monospace;font-size:10px;color:oklch(0.9 0.003 265)">{{ c.n }}</div>
+</sc-for>
+<sc-for list="{{ col.ovs }}" as="o" hint-placeholder-count="0">
+<div onClick="{{ o.pick }}" style="position:absolute;left:-2px;right:-2px;top:{{ o.top }}px;height:{{ o.h }}px;border-radius:6px;border:2px solid oklch(0.82 0.12 165);background:{{ o.bg }};cursor:pointer;display:flex;align-items:flex-start;padding:4px 6px;gap:6px">
+<span style="font-family:'Geist Mono',monospace;font-size:11px;font-weight:500;padding:1px 5px;border-radius:4px;background:oklch(0.82 0.12 165);color:oklch(0.2 0.03 165)">{{ o.rank }}</span>
+<span style="font-size:11px;font-weight:600;color:{{ o.tc }}">{{ o.label }}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+<div style="height:64px;flex:none;border-top:1px solid oklch(0.28 0.006 265);display:flex;align-items:center;gap:14px;padding:0 20px;overflow:hidden">
+<span style="font-family:'Geist Mono',monospace;font-size:13px;white-space:nowrap">{{ bHoverLabel }}</span>
+<sc-for list="{{ bHoverList }}" as="h" hint-placeholder-count="0">
+<span style="display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap;color:{{ h.c }}"><span style="width:7px;height:7px;border-radius:50%;background:{{ h.c }}"></span>{{ h.text }}</span>
+</sc-for>
+</div>
+</div>
+<div style="width:320px;flex:none;background:oklch(0.195 0.005 265);border-left:1px solid oklch(0.28 0.006 265);display:flex;flex-direction:column;gap:20px;padding:20px;overflow:auto">
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="font-size:12px;font-weight:600">Length</div>
+<div style="display:flex;gap:4px;padding:3px;border-radius:9px;background:oklch(0.165 0.005 265);border:1px solid oklch(0.28 0.006 265)">
+<sc-for list="{{ bDurs }}" as="d" hint-placeholder-count="4">
+<button onClick="{{ d.pick }}" style="flex:1;height:28px;border:none;border-radius:6px;font-size:12px;cursor:pointer;background:{{ d.bg }};color:{{ d.c }}">{{ d.label }}</button>
+</sc-for>
+</div>
+</div>
+<sc-if value="{{ bShowList }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="font-size:12px;font-weight:600">Best times this week</div>
+<sc-for list="{{ bSug }}" as="s" hint-placeholder-count="5">
+<button onClick="{{ s.pick }}" style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:9px;cursor:pointer;text-align:left;background:oklch(0.17 0.005 265);color:oklch(0.95 0.003 265);border:1.5px solid {{ s.border }}">
+<span style="font-family:'Geist Mono',monospace;font-size:11px;font-weight:500;padding:2px 6px;border-radius:4px;background:oklch(0.82 0.12 165);color:oklch(0.2 0.03 165)">{{ s.rank }}</span>
+<span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;font-weight:500">{{ s.label }}</span><span style="font-size:11px;color:{{ s.nc }}">{{ s.note }}</span></span>
+</button>
+</sc-for>
+<sc-if value="{{ bNone }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;line-height:1.5;color:oklch(0.8 0.12 60)">No slot this week where every required person is free. Make someone optional or shorten the meeting.</div></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ bShowPick }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:14px;padding-top:16px;border-top:1px solid oklch(0.28 0.006 265)">
+<input value="{{ bTitle }}" onChange="{{ onBTitle }}" placeholder="Meeting title" style="width:100%;border:none;border-bottom:1px solid oklch(0.32 0.006 265);background:none;color:oklch(0.95 0.003 265);font-size:18px;font-weight:600;padding:4px 0 8px;outline:none">
+<div style="font-size:13px;color:oklch(0.74 0.01 265)">{{ bPickLabel }}</div>
+<button onClick="{{ bSend }}" style="height:36px;border:none;border-radius:8px;background:oklch(0.82 0.12 165);color:oklch(0.2 0.03 165);font-weight:600;font-size:13px;cursor:pointer">Send to {{ bCountShort }}</button>
+</div>
+</sc-if>
+<sc-if value="{{ bSent }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:10px;background:oklch(0.82 0.12 165 / 0.12);border:1px solid oklch(0.82 0.12 165 / 0.4)">
+<span style="font-size:13px;font-weight:600;color:oklch(0.82 0.12 165)">Invites sent</span>
+<span style="font-size:13px;line-height:1.5">{{ bSentLabel }}</span>
+<button onClick="{{ bReset }}" style="align-self:flex-start;height:30px;padding:0 12px;border:1px solid oklch(0.34 0.006 265);border-radius:7px;background:none;color:oklch(0.95 0.003 265);font-size:12px;cursor:pointer">Plan another</button>
+</div>
+</sc-if>
+</div>
+</div>
+</div>
+
+<div id="1c" style="display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;align-items:center;gap:12px">
+<span style="font-family:'Geist Mono',monospace;font-size:13px;font-weight:500;padding:4px 8px;border-radius:6px;background:oklch(0.82 0.12 165);color:oklch(0.2 0.03 165)">1c</span>
+<span style="font-size:20px;font-weight:600">Say it</span>
+<span style="font-size:15px;color:oklch(0.74 0.01 265)">Write the meeting in a sentence. It is parsed as you type into three bookable times, each showing why it works. Your day sits on the right, with overlaps stacked so none get lost.</span>
+</div>
+<div data-screen-label="1c Say it" style="width:1440px;height:880px;border-radius:14px;overflow:hidden;display:flex;background:oklch(0.17 0.005 265);border:1px solid oklch(0.28 0.006 265)">
+<div style="width:48px;flex:none;background:oklch(0.15 0.005 265);border-right:1px solid oklch(0.26 0.006 265);display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:16px">
+<div style="width:20px;height:20px;border-radius:5px;border:1.5px solid oklch(0.62 0.01 265)"></div>
+<div style="width:20px;height:20px;border-radius:5px;background:oklch(0.82 0.12 165)"></div>
+<div style="width:20px;height:20px;border-radius:5px;border:1.5px solid oklch(0.62 0.01 265)"></div>
+<div style="width:20px;height:20px;border-radius:50%;border:1.5px solid oklch(0.62 0.01 265)"></div>
+</div>
+<div style="flex:1;min-width:0;overflow:auto;display:flex;justify-content:center;padding:56px 48px">
+<div style="width:100%;max-width:760px;height:max-content;flex:none;align-self:flex-start;display:flex;flex-direction:column;gap:22px">
+<div style="font-size:11px;font-family:'Geist Mono',monospace;letter-spacing:0.08em;color:oklch(0.62 0.01 265)">NEW MEETING · AS DARA PATEL</div>
+<textarea value="{{ cText }}" onChange="{{ onCText }}" rows="3" spellcheck="false" style="width:100%;flex:none;height:114px;resize:none;border:none;background:none;color:oklch(0.95 0.003 265);font-size:28px;line-height:1.35;font-weight:500;letter-spacing:-0.01em;outline:none;padding:0"></textarea>
+<div style="display:flex;flex-wrap:wrap;gap:6px">
+<sc-for list="{{ cQuick }}" as="k" hint-placeholder-count="6">
+<button onClick="{{ k.add }}" style="height:28px;padding:0 10px;border-radius:14px;border:1px dashed oklch(0.36 0.006 265);background:none;color:oklch(0.74 0.01 265);font-size:12px;cursor:pointer" style-hover="color:oklch(0.95 0.003 265);border-color:oklch(0.6 0.01 265)">+ {{ k.label }}</button>
+</sc-for>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:oklch(0.28 0.006 265);border:1px solid oklch(0.28 0.006 265);border-radius:10px;overflow:hidden">
+<sc-for list="{{ cTokens }}" as="t" hint-placeholder-count="6">
+<div style="background:oklch(0.195 0.005 265);padding:10px 12px;display:flex;flex-direction:column;gap:3px;min-width:0">
+<span style="font-size:11px;font-family:'Geist Mono',monospace;letter-spacing:0.06em;color:oklch(0.62 0.01 265)">{{ t.k }}</span>
+<span style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:{{ t.c }}">{{ t.v }}</span>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{ cBookedShow }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:10px;background:oklch(0.82 0.12 165 / 0.12);border:1px solid oklch(0.82 0.12 165 / 0.4)">
+<span style="font-size:13px;font-weight:600;color:oklch(0.82 0.12 165)">Booked</span>
+<span style="font-size:13px;flex:1">{{ cBookedLabel }}</span>
+<button onClick="{{ cUndo }}" style="height:28px;padding:0 12px;border:1px solid oklch(0.34 0.006 265);border-radius:7px;background:none;color:oklch(0.95 0.003 265);font-size:12px;cursor:pointer">Undo</button>
+</div>
+</sc-if>
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:13px;font-weight:600">Best times</span><span style="font-size:11px;font-family:'Geist Mono',monospace;color:oklch(0.62 0.01 265)">{{ cWinLabel }}</span></div>
+<sc-for list="{{ cSug }}" as="s" hint-placeholder-count="3">
+<div style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:12px;background:oklch(0.195 0.005 265);border:1px solid {{ s.border }}">
+<div style="display:flex;align-items:center;gap:12px">
+<div style="display:flex;flex-direction:column;gap:2px;flex:1">
+<span style="font-size:16px;font-weight:600">{{ s.label }}</span>
+<span style="font-size:12px;color:{{ s.nc }}">{{ s.note }}</span>
+</div>
+<button onClick="{{ s.book }}" style="height:34px;padding:0 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid {{ s.bBorder }};background:{{ s.bBg }};color:{{ s.bC }}">Book</button>
+</div>
+<div style="display:flex;flex-direction:column;gap:3px">
+<sc-for list="{{ s.rows }}" as="r" hint-placeholder-count="4">
+<div style="display:flex;align-items:center;gap:10px">
+<span style="width:92px;flex:none;font-size:11px;color:oklch(0.74 0.01 265);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span>
+<div style="flex:1;height:14px;position:relative;border-radius:3px;background:oklch(0.17 0.005 265)">
+<sc-for list="{{ r.blocks }}" as="b" hint-placeholder-count="1">
+<div title="{{ b.t }}" style="position:absolute;top:2px;bottom:2px;left:{{ b.l }}%;width:{{ b.w }}%;border-radius:2px;background:{{ b.bg }}"></div>
+</sc-for>
+<div style="position:absolute;top:-2px;bottom:-2px;left:{{ s.sl }}%;width:{{ s.sw }}%;border-radius:3px;border:1.5px solid oklch(0.95 0.003 265)"></div>
+</div>
+</div>
+</sc-for>
+<div style="display:flex;gap:10px"><span style="width:92px;flex:none"></span><div style="flex:1;display:flex;justify-content:space-between;font-family:'Geist Mono',monospace;font-size:10px;color:oklch(0.62 0.01 265)"><span>{{ s.w0 }}</span><span>{{ s.w1 }}</span></div></div>
+</div>
+</div>
+</sc-for>
+<sc-if value="{{ cNone }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;color:oklch(0.8 0.12 60)">Nothing fits that window. Try a different day or a shorter meeting.</div></sc-if>
+</div>
+</div>
+</div>
+<div style="width:340px;flex:none;background:oklch(0.195 0.005 265);border-left:1px solid oklch(0.28 0.006 265);display:flex;flex-direction:column;min-height:0">
+<div style="padding:20px 20px 12px;display:flex;flex-direction:column;gap:2px">
+<span style="font-size:11px;font-family:'Geist Mono',monospace;letter-spacing:0.08em;color:oklch(0.62 0.01 265)">YOUR DAY</span>
+<span style="font-size:17px;font-weight:600">{{ cDayLabel }}</span>
+</div>
+<div style="flex:1;overflow:auto;padding:0 12px 20px;display:flex;flex-direction:column;gap:4px">
+<sc-for list="{{ cAgenda }}" as="r" hint-placeholder-count="6">
+<sc-if value="{{ r.gap }}" hint-placeholder-val="{{ false }}">
+<div style="padding:6px 8px;font-size:11px;font-family:'Geist Mono',monospace;color:oklch(0.82 0.12 165)">{{ r.text }}</div>
+</sc-if>
+<sc-if value="{{ r.ev }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;gap:12px;padding:10px;border-radius:9px;margin-left:{{ r.indent }}px;background:{{ r.bg }}">
+<div style="width:3px;flex:none;border-radius:2px;background:{{ r.sw }}"></div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+<span style="font-size:13px;font-weight:500">{{ r.t }}</span>
+<span style="font-size:11px;font-family:'Geist Mono',monospace;color:oklch(0.74 0.01 265)">{{ r.time }}</span>
+<sc-if value="{{ r.toggle }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ r.onToggle }}" style="align-self:flex-start;margin-top:4px;height:24px;padding:0 9px;border-radius:12px;border:1px solid oklch(0.8 0.12 60 / 0.5);background:oklch(0.8 0.12 60 / 0.1);color:oklch(0.8 0.12 60);font-size:11px;cursor:pointer">{{ r.toggleLabel }}</button>
+</sc-if>
+</div>
+</div>
+</sc-if>
+</sc-for>
+</div>
+</div>
+</div>
+</div>
+
+</div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const H0=8,H1=18,SPAN=10;
+const CALS=[
+{id:'ana',name:'Ana Ruiz',kind:'person',group:'Design',hue:25,ini:'AR'},
+{id:'dara',name:'Dara Patel',kind:'person',group:'Design',hue:300,ini:'DP'},
+{id:'ben',name:'Ben Okafor',kind:'person',group:'Platform',hue:150,ini:'BO'},
+{id:'chen',name:'Chen Wei',kind:'person',group:'Platform',hue:210,ini:'CW'},
+{id:'eli',name:'Eli Novak',kind:'person',group:'Sales',hue:80,ini:'EN'},
+{id:'fay',name:'Fay Lindqvist',kind:'person',group:'Sales',hue:345,ini:'FL'},
+{id:'atlas',name:'Atlas 4B',meta:'12 seats · Floor 4',kind:'room',group:'Rooms',hue:260,ini:'4B'},
+{id:'harbor',name:'Harbor 2A',meta:'6 seats · Floor 2',kind:'room',group:'Rooms',hue:185,ini:'2A'},
+{id:'org',name:'Company events',kind:'shared',group:'Shared',hue:60,ini:'CO'}];
+const DIR=[
+{id:'gus',name:'Gus Moreno',kind:'person',group:'Sales',hue:120,ini:'GM'},
+{id:'studio',name:'Studio 1',meta:'20 seats · Floor 1',kind:'room',group:'Rooms',hue:230,ini:'S1'},
+{id:'fin',name:'Finance deadlines',kind:'shared',group:'Shared',hue:10,ini:'FD'}];
+const ALL=[...CALS,...DIR];const BY=Object.fromEntries(ALL.map(c=>[c.id,c]));
+const GROUPS=['Design','Platform','Sales','Rooms','Shared'];
+const DS=['Mon 23','Tue 24','Wed 25','Thu 26','Fri 27'];
+const DL=['Monday 23 Nov','Tuesday 24 Nov','Wednesday 25 Nov','Thursday 26 Nov','Friday 27 Nov'];
+const DN=['monday','tuesday','wednesday','thursday','friday'];
+const ME='dara';
+const ACC='oklch(0.82 0.12 165)',WARN='oklch(0.8 0.12 60)',TX='oklch(0.95 0.003 265)',MU='oklch(0.74 0.01 265)',FA='oklch(0.62 0.01 265)';
+const THU=[['ana',9,9.5,'Design standup'],['dara',9,9.5,'Design standup'],['ana',10,11.5,'Brand review'],['dara',10,11.5,'Brand review'],['atlas',10,11.5,'Brand review'],['ana',13,14,'Agency lunch'],['ana',15,16,'Critique'],['ben',9.5,10,'Platform sync'],['chen',9.5,10,'Platform sync'],['ben',10,12,'Incident review'],['ben',11,11.5,'1:1 Chen'],['chen',11,11.5,'1:1 Ben'],['ben',14,15.5,'Focus block'],['ben',16.5,17,'Hiring loop'],['chen',8.5,9,'Busy',1],['chen',12,13,'Architecture forum'],['atlas',12,13,'Architecture forum'],['chen',15,17,'On-call handoff'],['dara',13.5,14.5,'Usability test'],['harbor',13.5,14.5,'Usability test'],['dara',14,15,'Vendor call'],['dara',16,17,'Workshop prep'],['atlas',16,17,'Workshop prep'],['eli',8,9,'Pipeline review'],['fay',8,9,'Pipeline review'],['eli',9.5,11,'Northwind kickoff'],['harbor',9.5,11,'Northwind kickoff'],['eli',12,12.5,'Busy',1],['eli',13,15,'Travel to offsite'],['eli',15.5,16.5,'Offsite'],['fay',10,10.5,'Forecast check-in'],['fay',11,12,'Customer call'],['fay',14.5,15.5,'Contract review'],['fay',16,18,'Busy',1],['org',17,17.5,'Q4 all-hands']];
+const POOL=['Team sync','1:1','Planning','Interview','Focus block','Customer call','Retro','Office hours','Roadmap sync','Lunch'];
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function seed(){const ev=[];let n=0;THU.forEach(([cal,s,e,t,p])=>ev.push({id:'e'+n++,cal,day:3,s,e,t,priv:!!p}));const r=rng(11);
+ALL.forEach(c=>{if(c.kind==='shared')return;for(let d=0;d<5;d++){if(d===3&&CALS.includes(c))continue;const k=2+Math.floor(r()*3);for(let i=0;i<k;i++){const s=8+Math.floor(r()*19)*0.5;const e=Math.min(18,s+[0.5,1,1,1.5,2][Math.floor(r()*5)]);if(ev.some(x=>x.cal===c.id&&x.day===d&&x.s<e&&x.e>s))continue;ev.push({id:'e'+n++,cal:c.id,day:d,s,e,t:c.kind==='room'?'Booked':POOL[Math.floor(r()*POOL.length)],priv:c.kind==='person'&&r()<0.12})}}});
+ev.push({id:'e'+n++,cal:'org',day:0,s:9,e:9.5,t:'Week kickoff'});ev.push({id:'e'+n++,cal:'fin',day:4,s:16,e:17,t:'Month-end close'});return ev}
+const pad=x=>String(x).padStart(2,'0');
+const fmt=h=>{const hh=Math.floor(h+1e-6);return pad(hh)+':'+pad(Math.round((h-hh)*60))};
+const fdur=d=>d<1?Math.round(d*60)+' min':(d%1?Math.floor(d)+'h '+Math.round((d%1)*60)+'m':d+'h');
+const col=h=>`oklch(0.78 0.11 ${h})`,av=h=>`oklch(0.3 0.05 ${h})`;
+const pct=h=>(h-H0)/SPAN*100;
+
+class Component extends DCLogic{
+state={events:seed(),subs:CALS.map(c=>c.id),vis:Object.fromEntries(CALS.map(c=>[c.id,true])),q:'',day:3,sel:null,drag:null,draft:null,dTitle:'',dAtt:[],dRoom:null,
+bAtt:[{id:'dara',opt:false},{id:'ana',opt:false},{id:'ben',opt:false},{id:'chen',opt:false},{id:'fay',opt:true},{id:'atlas',opt:false}],bDur:1,bHover:null,bPick:null,bSent:null,bQ:'',bTitle:'',
+cText:'Roadmap review with Ana, Ben and Chen in a room thursday afternoon for 45 min',cBooked:null,cOpen:{}};
+componentDidMount(){this.key=e=>{if(e.key==='Escape')this.setState({draft:null,drag:null})};window.addEventListener('keydown',this.key)}
+componentWillUnmount(){window.removeEventListener('keydown',this.key)}
+busy(cal,day,s,e){return this.state.events.find(x=>x.cal===cal&&x.day===day&&x.s<e-1e-6&&x.e>s+1e-6)}
+trackDown=e=>{if(e.button!==0)return;const r=e.currentTarget.getBoundingClientRect();const toH=x=>Math.max(H0,Math.min(H1,H0+Math.round((x-r.left)/r.width*SPAN*4)/4));const a=toH(e.clientX);
+this.setState({drag:{a,b:a},sel:null});const mv=ev=>this.setState({drag:{a,b:toH(ev.clientX)}});
+const up=()=>{window.removeEventListener('mousemove',mv);window.removeEventListener('mouseup',up);const d=this.state.drag;if(!d)return;let s=Math.min(d.a,d.b),en=Math.max(d.a,d.b);if(en-s<0.25){s=Math.min(17.5,Math.floor(s*2)/2);en=s+0.5}this.startDraft(s,en)};
+window.addEventListener('mousemove',mv);window.addEventListener('mouseup',up)};
+startDraft(s,e){const st=this.state;const keep=st.draft&&st.dAtt.length?st.dAtt:st.subs.filter(id=>st.vis[id]&&BY[id].kind==='person');this.setState({drag:null,draft:{s,e},dAtt:keep,dRoom:st.draft?st.dRoom:null,sel:null})}
+renderVals(){return{...this.vA(),...this.vB(),...this.vC()}}
+
+vA(){const st=this.state,q=st.q.trim().toLowerCase(),day=st.day;const subs=st.subs.map(id=>BY[id]);
+const aSide=GROUPS.map(g=>{const items=subs.filter(c=>c.group===g&&(!q||c.name.toLowerCase().includes(q)||g.toLowerCase().includes(q)));return{label:g.toUpperCase(),count:items.filter(c=>st.vis[c.id]).length+'/'+items.length,show:items.length>0,
+toggleAll:()=>{const on=items.some(c=>!this.state.vis[c.id]);this.setState(s=>({vis:{...s.vis,...Object.fromEntries(items.map(c=>[c.id,on]))}}))},
+items:items.map(c=>({name:c.name,sw:st.vis[c.id]?col(c.hue):'transparent',ring:col(c.hue),tc:st.vis[c.id]?TX:FA,toggle:()=>this.setState(s=>({vis:{...s.vis,[c.id]:!s.vis[c.id]}})),only:()=>this.setState(s=>({vis:Object.fromEntries(s.subs.map(id=>[id,id===c.id]))}))}))}}).filter(g=>g.show);
+const aDir=q?DIR.filter(c=>!st.subs.includes(c.id)&&(c.name.toLowerCase().includes(q)||c.group.toLowerCase().includes(q))).map(c=>({name:c.name,meta:c.meta||c.group,add:()=>this.setState(s=>({subs:[...s.subs,c.id],vis:{...s.vis,[c.id]:true},q:''}))})):[];
+const vc=subs.filter(c=>st.vis[c.id]);const ppl=vc.filter(c=>c.kind==='person');const evd=st.events.filter(e=>e.day===day);
+const g=st.drag?{s:Math.min(st.drag.a,st.drag.b),e:Math.max(st.drag.a,st.drag.b)}:st.draft;
+const selEv=st.sel&&st.events.find(e=>e.id===st.sel);const same=(a,b)=>a.day===b.day&&a.s===b.s&&a.e===b.e&&a.t===b.t&&!a.priv;
+const related=selEv?(selEv.priv?[selEv]:st.events.filter(e=>same(e,selEv))):[];
+const aLaneGroups=GROUPS.map(gr=>{const cs=vc.filter(c=>c.group===gr);return{label:gr.toUpperCase(),show:cs.length>0,lanes:cs.map(c=>{const es=evd.filter(e=>e.cal===c.id).sort((a,b)=>a.s-b.s);const rows=[];
+const out=es.map(e=>{let r=rows.findIndex(end=>end<=e.s+1e-6);if(r<0){r=rows.length;rows.push(0)}rows[r]=e.e;const isSel=related.some(x=>x.id===e.id);
+return{t:e.priv?'Busy':e.t,tip:(e.priv?'Busy':e.t)+' · '+fmt(e.s)+'–'+fmt(e.e),l:pct(e.s),w:pct(e.e)-pct(e.s)-0.25,top:5+r*30,ring:isSel?2:0,
+bg:e.priv?'repeating-linear-gradient(135deg, oklch(0.27 0.005 265) 0 5px, oklch(0.23 0.005 265) 5px 10px)':`oklch(0.31 0.05 ${c.hue})`,
+down:ev=>ev.stopPropagation(),click:()=>this.setState({sel:e.id,draft:null})}});
+const conflict=g&&es.some(e=>e.s<g.e&&e.e>g.s);const inv=!st.draft||st.dAtt.includes(c.id)||(c.kind==='room');
+return{name:c.name,meta:c.kind==='room'?c.meta.split(' · ')[0]:(c.kind==='shared'?'Shared':c.group),ini:c.ini,sw:col(c.hue),avBg:av(c.hue),h:Math.max(1,rows.length)*30+10,events:out,
+ghost:!!g&&inv,gl:g?pct(g.s):0,gw:g?pct(g.e)-pct(g.s):0,gBg:conflict?'oklch(0.8 0.12 60 / 0.14)':'oklch(0.82 0.12 165 / 0.16)',gBorder:conflict?WARN:ACC}})}}).filter(x=>x.show);
+const P=ppl.length;const aComp=[];const freeSlots=[];
+for(let i=0;i<40;i++){const s=H0+i*0.25,e=s+0.25;const n=ppl.filter(c=>this.busy(c.id,day,s,e)).length;freeSlots.push(P>0&&n===0);
+aComp.push({bg:P===0?'oklch(0.23 0.006 265)':n===0?'oklch(0.82 0.12 165 / 0.55)':`oklch(0.62 0.01 265 / ${0.12+0.6*n/P})`,tip:fmt(s)+' · '+(P-n)+' of '+P+' free'})}
+const aRuns=[];let i=0;while(i<40){if(freeSlots[i]){let j=i;while(j<40&&freeSlots[j])j++;if(j-i>=2){const s=H0+i/4,e=H0+j/4;aRuns.push({label:fmt(s)+'–'+fmt(e),len:fdur(e-s),pick:()=>this.startDraft(s,Math.min(e,s+1))})}i=j}else i++}
+const aHours=[];for(let h=H0;h<=H1;h+=1)aHours.push({l:pct(h),t:h===H1?'':pad(h)});
+let aDraft={},aInv=[],aRooms=[];const d=st.draft;
+if(d){aInv=st.dAtt.map(id=>{const c=BY[id];const b=this.busy(id,day,d.s,d.e);return{name:c.name,ini:c.ini,sw:col(c.hue),avBg:av(c.hue),status:b?'Busy · '+(b.priv?'private':b.t):'Free',stc:b?WARN:ACC,remove:()=>this.setState(s=>({dAtt:s.dAtt.filter(x=>x!==id)}))}});
+const nb=aInv.filter(p=>p.stc===WARN).length;
+const rooms=subs.filter(c=>c.kind==='room');const auto=(rooms.find(r=>!this.busy(r.id,day,d.s,d.e))||{}).id||null;const chosen=st.dRoom||auto;this.aChosenRoom=chosen;
+aRooms=rooms.map(r=>{const b=this.busy(r.id,day,d.s,d.e);return{name:r.name,status:b?'Booked':(r.meta||'').split(' · ')[0]+' · free',stc:b?WARN:ACC,border:chosen===r.id?ACC:'oklch(0.28 0.006 265)',pick:()=>this.setState({dRoom:r.id})}});
+aDraft={time:DL[day]+', '+fmt(d.s)+'–'+fmt(d.e),sub:fdur(d.e-d.s)+(nb?' · '+nb+' conflict'+(nb>1?'s':''):' · everyone free'),attLabel:'Invitees ('+aInv.length+')'}}
+const aSel=selEv?{t:selEv.priv?'Busy':selEv.t,time:DL[selEv.day]+', '+fmt(selEv.s)+'–'+fmt(selEv.e),dur:fdur(selEv.e-selEv.s),priv:selEv.priv,cals:related.map(e=>({name:BY[e.cal].name,sw:col(BY[e.cal].hue)}))}:{};
+return{q:st.q,onQ:e=>this.setState({q:e.target.value}),aSide,aDir,aHasDir:aDir.length>0,aHint:!q,
+aPrev:()=>this.setState(s=>({day:Math.max(0,s.day-1),draft:null,sel:null})),aNext:()=>this.setState(s=>({day:Math.min(4,s.day+1),draft:null,sel:null})),
+aDayLabel:DL[day],aCountLabel:vc.length+' of '+subs.length+' calendars visible',aPeopleLabel:P+' people visible',aHours,aComp,aDown:this.trackDown,
+aGhost:{show:!!g,l:g?pct(g.s):0,w:g?pct(g.e)-pct(g.s):0},aLaneGroups,aRuns,aNoRuns:aRuns.length===0&&P>0,
+aMode:{draft:!!d,sel:!d&&!!selEv,idle:!d&&!selEv},aDraft,aInv,aRooms,dTitle:st.dTitle,onDTitle:e=>this.setState({dTitle:e.target.value}),
+aCancel:()=>this.setState({draft:null}),aClose:()=>this.setState({sel:null}),
+aDel:()=>{const ids=related.map(e=>e.id);this.setState(s=>({events:s.events.filter(e=>!ids.includes(e.id)),sel:null}))},
+aCreate:()=>{const dd=this.state.draft;const t=this.state.dTitle.trim()||'New meeting';const g='n'+Date.now();const cals=[...this.state.dAtt,...(this.aChosenRoom?[this.aChosenRoom]:[])];
+const add=cals.map((cal,k)=>({id:g+k,cal,day,s:dd.s,e:dd.e,t}));this.setState(s=>({events:[...s.events,...add],draft:null,dTitle:'',sel:add[0]?add[0].id:null}))},aSel}}
+
+suggest(att,days,w0,w1,dur,step){const req=att.filter(a=>!a.opt),opt=att.filter(a=>a.opt);const out=[];
+days.forEach(d=>{for(let s=w0;s+dur<=w1+1e-6;s+=step){const e=s+dur;if(req.some(a=>this.busy(a.id,d,s,e)))continue;const ob=opt.filter(a=>this.busy(a.id,d,s,e));
+out.push({d,s,e,ob,score:ob.length*3+(s<9?1:0)+(e>17?0.6:0)+(s<13&&e>12?1.2:0)+d*0.05+s*0.01})}});
+out.sort((a,b)=>a.score-b.score);const pick=[];out.forEach(o=>{if(pick.length<5&&!pick.some(p=>p.d===o.d&&p.s<o.e&&p.e>o.s))pick.push(o)});return pick}
+
+vB(){const st=this.state;const att=st.bAtt.filter(a=>BY[a.id]);const req=att.filter(a=>!a.opt),opt=att.filter(a=>a.opt);const sug=this.suggest(att,[0,1,2,3,4],H0,H1,st.bDur,0.5);
+const pk=st.bPick;const ROW=26;
+const bCols=[0,1,2,3,4].map(d=>({label:DS[d],cells:Array.from({length:20},(_,i)=>{const s=H0+i*0.5,e=s+0.5;const rb=req.filter(a=>this.busy(a.id,d,s,e)).length;const ob=opt.filter(a=>this.busy(a.id,d,s,e)).length;
+const hov=st.bHover&&st.bHover.d===d&&st.bHover.s===s;
+return{bg:hov?'oklch(0.95 0.003 265 / 0.25)':rb===0?(ob?'oklch(0.82 0.12 165 / 0.18)':'oklch(0.82 0.12 165 / 0.45)'):`oklch(0.5 0.006 265 / ${0.25+0.75*rb/Math.max(1,req.length)})`,n:rb||'',bt:i%2===0?'oklch(0.3 0.006 265)':'oklch(0.22 0.005 265)',enter:()=>this.setState({bHover:{d,s}})}}),
+ovs:sug.map((o,k)=>({o,k})).filter(x=>x.o.d===d).map(({o,k})=>{const isP=pk&&pk.d===o.d&&pk.s===o.s;return{top:(o.s-H0)*2*ROW,h:(o.e-o.s)*2*ROW,rank:k+1,label:fmt(o.s),bg:isP?'oklch(0.82 0.12 165 / 0.85)':'oklch(0.17 0.005 265 / 0.35)',tc:isP?'oklch(0.2 0.03 165)':TX,pick:()=>this.setState({bPick:{d:o.d,s:o.s,e:o.e},bSent:null})}})}));
+const h=st.bHover;let bHoverLabel='Hover a slot',bHoverList=[];
+if(h){bHoverLabel=DS[h.d]+' · '+fmt(h.s);bHoverList=att.map(a=>{const b=this.busy(a.id,h.d,h.s,h.s+0.5);const c=BY[a.id];return{text:c.name.split(' ')[0]+(a.opt?' (opt)':'')+(b?': '+(b.priv?'busy':b.t):': free'),c:b?(a.opt?MU:WARN):ACC}})}
+const bAttV=att.map(a=>{const c=BY[a.id];const hb=h&&this.busy(a.id,h.d,h.s,h.s+0.5);return{name:c.name+(a.id===ME?' (you)':''),ini:c.ini,sw:col(c.hue),avBg:av(c.hue),status:h?(hb?(hb.priv?'Busy':hb.t):'Free at '+fmt(h.s)):(c.kind==='room'?c.meta:c.group),stc:h?(hb?WARN:ACC):FA,hl:h&&hb&&!a.opt?'oklch(0.8 0.12 60 / 0.08)':'transparent',
+tLabel:a.opt?'Optional':'Required',tBg:a.opt?'transparent':'oklch(0.3 0.006 265)',tC:a.opt?MU:TX,
+toggle:()=>this.setState(s=>({bAtt:s.bAtt.map(x=>x.id===a.id?{...x,opt:!x.opt}:x),bPick:null})),remove:()=>this.setState(s=>({bAtt:s.bAtt.filter(x=>x.id!==a.id),bPick:null}))}});
+const q=st.bQ.trim().toLowerCase();let bRes=[];
+if(q){const ids=att.map(a=>a.id);bRes=ALL.filter(c=>c.kind!=='shared'&&!ids.includes(c.id)&&c.name.toLowerCase().includes(q)).map(c=>({name:c.name,meta:c.kind==='room'?'Room':c.group,add:()=>this.setState(s=>({bAtt:[...s.bAtt,{id:c.id,opt:false}],bQ:'',bPick:null}))}));
+GROUPS.filter(g=>g!=='Rooms'&&g!=='Shared'&&g.toLowerCase().includes(q)).forEach(g=>{const m=ALL.filter(c=>c.group===g&&c.kind==='person'&&!ids.includes(c.id));if(m.length)bRes.unshift({name:g+' team',meta:'Add '+m.length,add:()=>this.setState(s=>({bAtt:[...s.bAtt,...m.map(c=>({id:c.id,opt:false}))],bQ:'',bPick:null}))})})}
+const bSug=sug.map((o,k)=>{const isP=pk&&pk.d===o.d&&pk.s===o.s;return{rank:k+1,label:DS[o.d]+' · '+fmt(o.s)+'–'+fmt(o.e),note:o.ob.length?o.ob.map(a=>BY[a.id].name.split(' ')[0]).join(', ')+' (optional) busy':'Everyone free',nc:o.ob.length?MU:ACC,border:isP?ACC:'oklch(0.28 0.006 265)',pick:()=>this.setState({bPick:{d:o.d,s:o.s,e:o.e},bSent:null})}});
+const ppl=att.filter(a=>BY[a.id].kind==='person').length;
+return{bCount:att.length+' added · '+req.length+' required',bCountShort:ppl+' people',bQ:st.bQ,onBQ:e=>this.setState({bQ:e.target.value}),bRes,bHasRes:bRes.length>0,bAttV,bCols,
+bTimes:Array.from({length:10},(_,i)=>pad(H0+i)+':00'),bLeave:()=>this.setState({bHover:null}),bHoverLabel,bHoverList,
+bDurs:[0.5,1,1.5,2].map(v=>({label:fdur(v),bg:st.bDur===v?'oklch(0.3 0.006 265)':'transparent',c:st.bDur===v?TX:MU,pick:()=>this.setState({bDur:v,bPick:null})})),
+bSug,bNone:sug.length===0,bShowList:!st.bSent,bShowPick:!!pk&&!st.bSent,bPickLabel:pk?DL[pk.d]+', '+fmt(pk.s)+'–'+fmt(pk.e):'',
+bTitle:st.bTitle,onBTitle:e=>this.setState({bTitle:e.target.value}),bSent:!!st.bSent,bSentLabel:st.bSent||'',
+bSend:()=>{const p=this.state.bPick;const t=this.state.bTitle.trim()||'New meeting';const g='b'+Date.now();const add=this.state.bAtt.map((a,k)=>({id:g+k,cal:a.id,day:p.d,s:p.s,e:p.e,t}));
+this.setState(s=>({events:[...s.events,...add],bSent:t+' · '+DL[p.d]+', '+fmt(p.s)+'–'+fmt(p.e)+'. It now appears on everyone’s lane in 1a.',bPick:null}))},
+bReset:()=>this.setState({bSent:null,bTitle:''})}}
+
+parse(text){const t=text.toLowerCase();const people=[ME];
+ALL.forEach(c=>{if(c.kind==='person'&&c.id!==ME&&new RegExp('\\b'+c.name.split(' ')[0].toLowerCase()+'\\b').test(t))people.push(c.id)});
+GROUPS.forEach(g=>{if(new RegExp('\\b'+g.toLowerCase()+'( team)?\\b').test(t)&&g!=='Rooms'&&g!=='Shared')ALL.filter(c=>c.group===g&&c.kind==='person').forEach(c=>{if(!people.includes(c.id))people.push(c.id)})});
+let room=null;ALL.filter(c=>c.kind==='room').forEach(c=>{if(t.includes(c.name.split(' ')[0].toLowerCase()))room=c.id});const roomAny=!room&&/\broom\b/.test(t);
+let day=null;DN.forEach((n,i)=>{if(new RegExp('\\b'+n.slice(0,3)+'('+n.slice(3)+')?\\b').test(t))day=i});if(/\btoday\b/.test(t))day=0;if(/\btomorrow\b/.test(t))day=1;
+let win=[H0,H1],winL='Any time';if(/\bmorning\b/.test(t)){win=[8,12];winL='Morning'}else if(/\bafternoon\b/.test(t)){win=[12,18];winL='Afternoon'}else if(/\blunch\b/.test(t)){win=[11.5,14];winL='Around lunch'}
+let dur=0.5,durSet=false;const m=t.match(/(\d+(?:\.\d+)?)\s*(m|min|mins|minutes|h|hr|hrs|hour|hours)\b/);if(m){dur=/^h/.test(m[2])?+m[1]:+m[1]/60;dur=Math.max(0.25,Math.round(dur*4)/4);durSet=true}
+const title=(text.split(/\s+(?:with|in|on|for|at|this|next|tomorrow|today|monday|tuesday|wednesday|thursday|friday|morning|afternoon)\b/i)[0]||'').trim();
+return{people,room,roomAny,day,win,winL,dur,durSet,title}}
+
+vC(){const st=this.state;const p=this.parse(st.cText);const days=p.day!=null?[p.day]:[0,1,2,3,4];const rooms=ALL.filter(c=>c.kind==='room');
+const cand=[];days.forEach(d=>{for(let s=p.win[0];s+p.dur<=p.win[1]+1e-6;s+=0.25){const e=s+p.dur;const conf=p.people.filter(id=>this.busy(id,d,s,e));
+let rm=null;if(p.room)rm=this.busy(p.room,d,s,e)?null:p.room;else if(p.roomAny)rm=(rooms.find(r=>!this.busy(r.id,d,s,e))||{}).id||null;
+const needRoom=p.room||p.roomAny;cand.push({d,s,e,conf,rm,score:conf.length*10+(needRoom&&!rm?5:0)+(s<13&&e>12?1:0)+d*0.1+s*0.01})}});
+cand.sort((a,b)=>a.score-b.score);const top=[];cand.forEach(o=>{if(top.length<3&&!top.some(x=>x.d===o.d&&x.s<o.e&&x.e>o.s))top.push(o)});
+const w0=p.win[0],w1=p.win[1],wp=h=>(h-w0)/(w1-w0)*100;const needRoom=p.room||p.roomAny;
+const cSug=top.map((o,k)=>{const rowsIds=[...p.people,...(o.rm?[o.rm]:(p.room?[p.room]:[]))];const ok=o.conf.length===0&&(!needRoom||o.rm);
+const note=o.conf.length?o.conf.map(id=>{const b=this.busy(id,o.d,o.s,o.e);return BY[id].name.split(' ')[0]+(id===ME?' (you)':'')+' has '+(b.priv?'a private event':b.t)}).join(' · '):('Everyone free'+(needRoom?(o.rm?' · '+BY[o.rm].name+' is open':' · no room free'):''));
+return{label:DS[o.d]+' · '+fmt(o.s)+'–'+fmt(o.e),note,nc:ok?ACC:WARN,border:k===0&&ok?'oklch(0.82 0.12 165 / 0.5)':'oklch(0.28 0.006 265)',
+bBg:k===0?ACC:'transparent',bC:k===0?'oklch(0.2 0.03 165)':TX,bBorder:k===0?ACC:'oklch(0.34 0.006 265)',sl:wp(o.s),sw:wp(o.e)-wp(o.s),w0:fmt(w0),w1:fmt(w1),
+rows:rowsIds.map(id=>({name:id===ME?'You':BY[id].name,blocks:this.state.events.filter(e=>e.cal===id&&e.day===o.d&&e.e>w0&&e.s<w1).map(e=>{const a=Math.max(w0,e.s),b=Math.min(w1,e.e);const hit=e.s<o.e&&e.e>o.s;return{l:wp(a),w:wp(b)-wp(a),t:(e.priv?'Busy':e.t)+' '+fmt(e.s)+'–'+fmt(e.e),bg:hit?WARN:'oklch(0.45 0.006 265)'}})})),
+book:()=>{const g='c'+Date.now();const t=p.title||'New meeting';const add=[...p.people,...(o.rm?[o.rm]:[])].map((cal,i)=>({id:g+i,cal,day:o.d,s:o.s,e:o.e,t}));
+this.setState(s=>({events:[...s.events,...add],cBooked:{ids:add.map(a=>a.id),label:t+' · '+DS[o.d]+' '+fmt(o.s)+'–'+fmt(o.e)+(o.rm?' · '+BY[o.rm].name:'')+' · '+(p.people.length-1)+' invited'}}))}}});
+const names=p.people.filter(id=>id!==ME).map(id=>BY[id].name.split(' ')[0]);
+const cTokens=[{k:'WHAT',v:p.title||'Untitled',c:p.title?TX:FA},{k:'WITH',v:names.length?'You, '+names.join(', '):'Just you',c:names.length?TX:FA},{k:'WHERE',v:p.room?BY[p.room].name:(p.roomAny?'Any free room':'No room'),c:(p.room||p.roomAny)?TX:FA},
+{k:'DAY',v:p.day!=null?DL[p.day]:'Any day this week',c:p.day!=null?TX:FA},{k:'WINDOW',v:p.winL+' · '+fmt(w0)+'–'+fmt(w1),c:p.winL==='Any time'?FA:TX},{k:'LENGTH',v:fdur(p.dur)+(p.durSet?'':' (default)'),c:p.durSet?TX:FA}];
+const app=s=>()=>this.setState(x=>({cText:x.cText.replace(/\s+$/,'')+' '+s}));
+const cQuick=[{label:'Eli',add:app('and Eli')},{label:'Sales team',add:app('and the sales team')},{label:'Harbor 2A',add:app('in Harbor')},{label:'Morning',add:app('morning')},{label:'1 hour',add:app('for 1h')},{label:'Friday',add:app('friday')}];
+const ad=p.day!=null?p.day:3;const mine=st.events.filter(e=>e.day===ad&&(e.cal===ME||e.cal==='org')).sort((a,b)=>a.s-b.s||a.e-b.e);
+const cl=[];mine.forEach(e=>{const last=cl[cl.length-1];if(last&&e.s<last.end-1e-6){last.items.push(e);last.end=Math.max(last.end,e.e)}else cl.push({items:[e],end:e.e})});
+const cAgenda=[];let prev=H0;cl.forEach((c,ci)=>{const f=c.items[0];if(f.s-prev>=0.5)cAgenda.push({gap:true,ev:false,text:'Free '+fmt(prev)+'–'+fmt(f.s)});
+const key=ad+'-'+ci;const open=!!st.cOpen[key];const ex=c.items.length-1;
+const row=(e,ind)=>({gap:false,ev:true,t:e.priv?'Busy':e.t,time:fmt(e.s)+'–'+fmt(e.e)+(e.cal==='org'?' · Company events':''),sw:col(BY[e.cal].hue),indent:ind,bg:ind?'oklch(0.215 0.005 265)':'oklch(0.235 0.006 265)',toggle:false});
+cAgenda.push({...row(f,0),toggle:ex>0,toggleLabel:open?'Hide overlap':'+'+ex+' overlapping',onToggle:()=>this.setState(s=>({cOpen:{...s.cOpen,[key]:!s.cOpen[key]}}))});
+if(open)c.items.slice(1).forEach(e=>cAgenda.push(row(e,16)));prev=Math.max(prev,c.end)});if(H1-prev>=0.5)cAgenda.push({gap:true,ev:false,text:'Free '+fmt(prev)+'–'+fmt(H1)});
+return{cText:st.cText,onCText:e=>this.setState({cText:e.target.value,cBooked:null}),cQuick,cTokens,cSug,cNone:cSug.length===0,cWinLabel:(p.day!=null?DS[p.day]:'This week')+' · '+p.winL.toLowerCase(),
+cBookedShow:!!st.cBooked,cBookedLabel:st.cBooked?st.cBooked.label:'',cUndo:()=>{const ids=this.state.cBooked.ids;this.setState(s=>({events:s.events.filter(e=>!ids.includes(e.id)),cBooked:null}))},
+cDayLabel:DL[ad],cAgenda}}
+}
+</script>
+</body>
+</html>

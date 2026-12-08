@@ -393,3 +393,8 @@ User subsequently confirmed the updated continuation behavior and UI worked as e
 - User approved updating What's New, committing/pushing, and manually starting Mac Apple Silicon and Windows ARM64/x64 installers. Version is 1.4.4-alpha.6; What's New highlights My Desk, unified search, rich signatures, compact email-to-chat context, and guided feedback.
 - Release verification: 130 frontend unit tests, 298 Rust library tests, 62 mocked Chromium/WebKit UI tests, production frontend build, and UI typecheck passed. Existing frontend build warnings remain. No real Microsoft 365 data was mutated during testing.
 - Installer dispatch is authorized for this release. GitHub CLI authentication must be restored before push/dispatch; build status is not implied by this checkpoint.
+
+## 2026-12-04 — Profile presence controls
+- Bottom-left avatar opens a focused status panel with Microsoft-reported presence, temporary status/duration controls, and return to automatic. Reuses existing Rust Graph operations and permissions; no status write occurs until Apply. Unconfirmed changes require refresh before retry.
+- Panel prevents closing during submission, supports Escape and restores avatar focus. Confirmed requests show feedback; reported presence refresh failures remain visible.
+- Verified four mocked Chromium/WebKit presence checks covering explicit apply, duration, automatic status, uncertain retry and keyboard focus. No real Microsoft 365 writes or installer builds. Manual Teams synchronization acceptance remains pending.

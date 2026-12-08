@@ -12,3 +12,57 @@ Keep OAuth tokens and secrets only in Rust or secure storage; do not expose them
 
 
 Installer/release policy: installer builds are manual only. Do not dispatch an installer/release workflow or publish a release until the user explicitly agrees to that release. Pushes may run ordinary CI checks/tests, but must not automatically produce new installers. Queue development changes for the next agreed release.
+
+Context and Session Management
+
+Treat repository documentation as persistent project memory.
+
+Update PROJECT_STATUS.md when significant features are completed.
+
+Record important architectural decisions in DECISIONS.md.
+
+Update HANDOFF.md at meaningful development checkpoints.
+
+Keep documentation concise and avoid duplicating information.
+
+Avoid unnecessary full-repository scans.
+
+Limit terminal output to relevant information.
+
+Do not repeatedly investigate completed tasks.
+
+Verify current code and Git state rather than relying solely on historical conversation context.
+
+At the end of every meaningful development task or debugging checkpoint, update HANDOFF.md with:
+
+Current objective.
+
+Changes completed.
+
+Files modified.
+
+Tests performed and their results.
+
+Unresolved issues.
+
+Exact next steps.
+
+Assumptions requiring user confirmation.
+
+Keep HANDOFF.md focused on the current task rather than maintaining a cumulative development history. Move completed work into PROJECT_STATUS.md.
+
+Documentation must accurately reflect the current repository state and distinguish verified facts from assumptions.
+
+## Task Closeout Protocol
+
+When the user says "Close out this task":
+
+1. Review the completed implementation and relevant Git changes.
+2. Run appropriate validation checks.
+3. Update relevant project documentation.
+4. Record significant technical decisions.
+5. Update HANDOFF.md to reflect the current state.
+6. Commit only changes associated with the completed task.
+7. Report the commit hash, validation results and any outstanding concerns.
+
+Do not push, increment the application version, build installers or begin unrelated work unless explicitly requested.
