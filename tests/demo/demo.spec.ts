@@ -3,7 +3,7 @@ const issues=new WeakMap<Page,string[]>();
 test.beforeEach(async({page,context})=>{
  const errors:string[]=[];issues.set(page,errors);page.on('pageerror',e=>errors.push(e.message));
  await context.route('**/*',route=>{if(new URL(route.request().url()).origin==='http://127.0.0.1:1422')return route.continue();errors.push('External network: '+route.request().url());return route.abort();});
- await page.addInitScript(()=>{Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:()=>{throw Error('Native IPC must never run in demo');}}});});
+ await page.addInitScript(()=>{Object.defineProperty(window,'__TAURI_INTERNALS__',{value:Object.defineProperty({},'invoke',{value:()=>{throw Error('Native IPC must never run in demo');}})});});
 });
 test.afterEach(async({page})=>{expect(issues.get(page)).toEqual([]);});
 test('populated demo opens workspaces and sends only within the local sample chat',async({page})=>{
@@ -28,7 +28,8 @@ test('phone demo labels remain visible and unknown commands fail without native 
  await page.setViewportSize({width:402,height:874});await page.goto('/');
  await expect(page.getByLabel('Demo scenario')).toBeVisible();
  const blocked=await page.evaluate(async()=>{
-  const ipc=(window as any).__TAURI_INTERNALS__;
+  const modulePath='/src/demo/core.ts';
+  const ipc=await import(modulePath);
   const results=[];
   for(const command of ['unknown_command','plugin:opener|open_url','files_download']){
    try{await ipc.invoke(command,{url:'https://graph.microsoft.com',itemId:'x'});results.push('unexpected success');}

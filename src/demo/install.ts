@@ -1,11 +1,11 @@
 import {createDemo,type Scenario} from './data';
+import {setDemoHandler} from './core';
 import {version} from '../../package.json';
 export function installDemo(){
  const saved=localStorage.getItem('taut-demo-scenario');
  const scenario:Scenario=saved==='empty'||saved==='error'?saved:'populated';
  const graph=createDemo(scenario);
  const invoke=graph.invoke.bind(graph);
- const internals=(window as unknown as {__TAURI_INTERNALS__?:{invoke:unknown}}).__TAURI_INTERNALS__;
  const demoInvoke=async(command:string,args:Record<string,any>={})=>{
   if(command==='people_page'&&scenario==='empty')return {value:[],next:null};
   if(command==='restore_session')return {restored:graph.restoredSession,saved:false,notice:graph.persistenceNotice};
@@ -15,8 +15,7 @@ export function installDemo(){
   return structuredClone(await invoke(command,args));
  };
  // Intercept every IPC request before mounting Svelte. Never fall back to native IPC.
- if(internals)internals.invoke=demoInvoke;
- else Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:demoInvoke}});
+ setDemoHandler(demoInvoke);
  localStorage.setItem('taut-whats-new-seen',version);
  document.documentElement.classList.add('demo-build');
  document.title='TAUT Demo';
