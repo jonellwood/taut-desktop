@@ -39,3 +39,5 @@ Removed the Mail conversation header’s Open in Outlook button and its unused h
 ## December 8 — iOS build preparation
 
 User authorized committing all pending files, pushing development updates and starting the first iOS simulator build, without macOS or Windows app builds. Profile presence code, tests, architecture instructions and shared-calendar concept assets are checkpointed together. Validation: all 130 Node tests, frontend production build, UI typecheck and four focused mocked Chromium/WebKit presence tests passed; existing Svelte/bundle warnings remain. CI desktop Rust jobs are now manual opt-in; the separate manual iOS job generates Xcode files and builds an unsigned ARM64 simulator artifact. See IOS.md. No real Microsoft 365 writes, desktop installers or version increment. Remote build results are recorded in HANDOFF.md.
+
+First iOS simulator job dispatched and verified running: [Actions run 48121544512](https://github.com/jonellwood/taut-desktop/actions/runs/48121544512), source `496b197`. Desktop Rust job verified skipped. Build result pending; no simulator artifact claimed yet.

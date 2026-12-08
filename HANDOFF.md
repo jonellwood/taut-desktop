@@ -19,7 +19,7 @@ Commit all pending work, push development updates, and trigger the first iOS sim
 
 ## Unresolved issues / exact next steps
 
-Push checkpoint and dispatch `ci.yml` on `feat/message-deletion` with `ios_build=true`, `desktop_checks=false`; inspect first build logs and address compile/package failures. No release tags. Phone signing, OAuth, secure storage, layout and native feature acceptance remain separate work; see IOS.md. Live presence acceptance remains pending.
+Checkpoint `496b197` and all five earlier local commits were pushed to `origin/feat/message-deletion`. Manually dispatched `ci.yml` with `ios_build=true`, `desktop_checks=false`: https://github.com/jonellwood/taut-desktop/actions/runs/48121544512 . Verified iOS job running and desktop Rust job skipped. Build success/artifact availability is not yet established. Push CI was superseded by the manual dispatch; frontend checks also run in that dispatch. Follow-up workflow concurrency separates push from manual runs to protect the iOS build from subsequent documentation pushes. Next: inspect this run’s final result and address compile/package failures if any. No release tags. Phone signing, OAuth, secure storage, layout and native feature acceptance remain separate work; see IOS.md. Live presence acceptance remains pending.
 
 ## Assumptions requiring confirmation
 
