@@ -4,7 +4,7 @@ Updated December 8, 2026. Current source and Git state are authoritative.
 
 ## Current objective
 
-Implement and install the agreed phone Chats layout in TAUT Demo: separate full-width list/conversation/details, bottom tabs, compact plain-text composer. Preserve desktop behavior; no macOS/Windows native builds.
+Agreed phone Chats layout is implemented, built and installed in TAUT Demo. Await user keyboard/touch acceptance before expanding the pattern to other workspaces. No macOS/Windows native builds.
 
 ## Changes completed / files modified
 
@@ -23,7 +23,11 @@ No real Microsoft 365 writes, OAuth, Rust/native desktop build or permission cha
 
 ## Unresolved issues / exact next steps
 
-Signed commit is waiting on the configured 1Password SSH signer (`commit.gpgsign=true`, `gpg.ssh.program=/Applications/1Password.app/Contents/MacOS/op-ssh-sign`). First attempt failed with “failed to fill whole buffer”; the retry (exec session 77309) failed with the same error; no commit is pending or created. Implementation and tests are staged. User has been asked to unlock 1Password for another signed retry or explicitly authorize one unsigned commit; do not disable signing without instruction. A premature old-source dispatch 48147220776 was cancelled. Exact next step: wait for user direction on signing, stage the handoff update, create the commit and verify its hash, then push. Only after verifying push, dispatch CI with ios_build=true, ios_demo=true, desktop_checks=false. Verify artifact and install the updated app.taut.demo on the booted simulator. Review native phone list and obtain keyboard/touch acceptance from user. Other workspace layouts and native iOS auth remain future work. Previous full CI had an independent WebKit Files PDF focus-restoration failure (987/988); not claimed fixed here. No tags, installers or version change.
+1Password signing succeeded after the user unlocked it; implementation committed/pushed as `ab12892`. Correct-source run https://github.com/jonellwood/taut-desktop/actions/runs/48148611354 succeeded for iOS; desktop Rust job skipped, full frontend CI still running at this checkpoint. Earlier old-source dispatch 48147220776 was cancelled.
+
+Artifact 16208812762 downloaded to `/tmp/taut-phone-48148611354`; SHA-256/ZIP verified, app.taut.demo/iPhoneSimulator identity verified, installed binary hash matched artifact. Updated and launched on iPhone 18 Pro / iOS 27.2 (latest PID 22467). Initial launch retained old frontend from WebKit caches. With app terminated, only demo `Library/Caches/app.taut.demo/WebKit/{NetworkCache,CacheStorage}` were moved to `/tmp/taut-phone-web-cache-backup`; preferences, cookies, LocalStorage, IndexedDB/My Desk and real TAUT app were preserved. Relaunch visually verified full-width Chats list/bottom tabs in `/tmp/taut-phone-native-list-refreshed.png`. Browser conversation preview is `/tmp/taut-phone-conversation-preview.png`.
+
+Next: user tap Alex, type multiline text, check keyboard/composer visibility, Back/draft preservation and Info/close. Other workspace layouts and native iOS auth remain future work. Simulator updates can retain old web resources; cache refresh was a local workaround, no general caching change was made. Previous full CI had an independent WebKit Files PDF focus-restoration failure (987/988); not claimed fixed here. No tags, installers, app version change or tenant edits.
 
 ## Assumptions requiring confirmation
 
