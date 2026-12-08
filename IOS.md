@@ -13,3 +13,22 @@ First runner attempt (48121544512) reached Rust compilation and failed on deskto
 ## First successful simulator build
 
 [Run 48133606380](https://github.com/jonellwood/taut-desktop/actions/runs/48133606380), source `7f0c847`, completed the iOS job successfully. [Simulator artifact](https://github.com/jonellwood/taut-desktop/actions/runs/48133606380/artifacts/16199613570) contains a zipped app and SHA-256 checksum. Downloaded ZIP integrity and checksum match were verified; Info.plist identifies iPhoneSimulator, `app.taut.desktop`, version 1.4.4/build 6. This verifies compilation/packaging only; simulator launch and functional acceptance remain untested. Desktop Rust job was skipped. Full mocked browser CI was still running at this checkpoint.
+
+## Installation on Xcode 27.2
+
+Drag/drop installation is listed as new in Xcode 27.3. On 27.2, boot the simulator in Device Hub and use Terminal (replace the app path):
+
+```sh
+xcrun simctl install booted "/path/to/TAUT.app"
+xcrun simctl launch booted app.taut.desktop
+```
+
+Installation and launch command succeeded on the user's iPhone 18 Pro / iOS 27.2 simulator. UI and functional acceptance remain pending.
+
+## TAUT Demo
+
+Separate app identity: `app.taut.demo`, display name **TAUT Demo**. The build uses `tauri.demo.conf.json`, Cargo `demo` feature and Vite demo mode. Config selects the feature automatically. Native demo startup skips Graph/away/reminder/notification workers and plugins; its IPC handler rejects native commands. Frontend routes commands exclusively to the browser-safe shared mock backend, rejects unknown commands without fallback and disables external links/file export. Demo CSP excludes Microsoft connections. No OAuth, tokens, Entra edits or Graph permissions are involved.
+
+Sample chats, multi-message Mail threads, current-date meetings, directory profiles, Teams content and file metadata are populated at launch. Banner selects Populated / Empty / Errors. Reset reloads sample data; mock changes are memory-only, while local display preferences/drafts may persist within this separate app container. Native file operations and external links intentionally show demo-only errors. My Desk keeps its existing local-only behavior. This is a data baseline for layout review, not a phone layout redesign.
+
+Local browser: `npm run dev:demo` (port 1422). Validation: `npx playwright test --config playwright.demo.config.ts`. Native simulator: dispatch CI with `ios_build=true`, `ios_demo=true`, `desktop_checks=false`. Generated Xcode project and build both receive the demo configuration. No macOS/Windows app build or installer is requested.

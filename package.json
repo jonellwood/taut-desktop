@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "test:ui": "playwright test",
-    "check:ui": "tsc -p tsconfig.ui.json"
+    "check:ui": "tsc -p tsconfig.ui.json",
+    "build:demo": "svelte-check --tsconfig ./tsconfig.json && vite build --mode demo --outDir dist-demo",
+    "dev:demo": "vite --mode demo --host 127.0.0.1 --port 1422"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.0.0",

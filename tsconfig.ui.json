@@ -10,5 +10,5 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["playwright.config.ts", "tests/ui/**/*.ts"]
+  "include": ["playwright.config.ts", "tests/ui/**/*.ts", "tests/demo/**/*.ts", "playwright.demo.config.ts"]
 }

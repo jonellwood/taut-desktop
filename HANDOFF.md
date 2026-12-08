@@ -4,24 +4,30 @@ Updated December 8, 2026. Current source and Git state are authoritative.
 
 ## Current objective
 
-Repair the first iOS simulator CI failure and frontend timeout; keep macOS/Windows native builds disabled.
+Build and install a separate fictional-data iOS simulator demo for phone layout review. No macOS/Windows native builds; iOS authentication remains deferred.
 
 ## Changes completed / files modified
 
-- `src-tauri/src/lib.rs`: restore minimized windows only on desktop; omit floating reminder-window creation on mobile.
-- `src-tauri/src/app_icon.rs`: runtime window icons only on desktop; iOS retains installed icon.
-- `.github/workflows/ci.yml`: frontend timeout 15 → 45 minutes for 988 mocked cases; identify simulator artifact by Info.plist platform rather than assumed app name/path.
-- `playwright.config.ts`, four affected UI specs: CI assertions allow 10 seconds, calendar cases pin Eastern timezone, preferences enable mock presence permission, showcase assertion matches current release.
-- `IOS.md`, `HANDOFF.md`: failure findings and resumption checkpoint.
+- `src/demo/`: shared mock command backend extracted verbatim from UI fixtures, populated current-date dataset, startup IPC interception, labeled scenario controls and demo banner styles.
+- `tests/ui/fixtures.ts`: imports/re-exports shared mock backend; behavior preserved.
+- `src/main.ts`, `.env.demo`, `package.json`: demo-only startup and separate demo frontend build/output.
+- `src-tauri/Cargo.toml`, `src-tauri/src/lib.rs`, `src-tauri/tauri.demo.conf.json`: separate TAUT Demo app identity; native demo commands rejected, plugins/workers skipped, restricted CSP/capabilities, config selects Cargo demo feature.
+- `.github/workflows/ci.yml`: manual ios_demo input passed to init/build; demo frontend/browser checks in CI. Desktop jobs remain manual opt-in.
+- `playwright.demo.config.ts`, `tests/demo/`, `tsconfig.ui.json`, `.gitignore`: browser smoke/safety/scenario/phone tests; separate demo artifacts directory.
+- `IOS.md`, `DECISIONS.md`, `PROJECT_STATUS.md`, `HANDOFF.md`: build notes and checkpoint. Existing uncommitted simulator-install/auth investigation notes were incorporated.
 
 ## Verification
 
-First run 48121544512 reached iOS Rust compilation, failing on four desktop-only API calls (two unminimize, set_icon, reminder window decorations). Desktop Rust job was skipped. Frontend reached 789 of 988 tests before cancellation, with seven earlier Chromium failures; full success is not claimed. Initial focused Chromium reproduction passed 28/30, identifying stale permission/headline fixtures. After correction, all 60 focused Chromium/WebKit tests passed, including PDF and calendar cases. UI typecheck and whitespace checks passed. No desktop native compilation or real Microsoft 365 writes.
+130 Node tests, demo and normal frontend builds, UI typecheck passed. Normal production assets exclude demo startup/data. Shared mock extraction compared verbatim (except paths/type export). Six standalone demo checks passed across Chromium/WebKit: all workspaces, local chat send/reset, empty/errors/recovery, phone banner and blocked unknown/native/external operations; no external requests or browser errors.
+
+Representative existing regression run: 134/136 passed; two Mail checks failed only on missing trace files because simultaneous runs shared output directories. Demo now has a separate output directory; all four focused Chromium/WebKit cases passed on rerun. No desktop native compile, real Microsoft writes or OAuth interaction.
+
+Previous full CI 48133606380: iOS simulator build succeeded, desktop jobs skipped; browser suite finished 987/988 with one WebKit Files PDF focus restoration failure. That issue is separate and not claimed fixed.
 
 ## Unresolved issues / exact next steps
 
-Fixes committed/pushed as `7f0c847`. Retry: https://github.com/jonellwood/taut-desktop/actions/runs/48133606380 . iOS simulator job succeeded; desktop Rust job skipped. Artifact `TAUT-ios-simulator-7f0c847c3d87281f563264a380339e701d5250ac` (ID 16199613570) downloaded to `/tmp/taut-ios-48133606380` and verified: SHA-256 matches, ZIP integrity passes, app metadata identifies `app.taut.desktop`, marketing version 1.4.4, build 6, platform iPhoneSimulator. Full 988-case frontend CI suite is still running; do not claim full CI success. Next: inspect its final result and any remaining test failures. iPhone signing, OAuth, secure vault and phone UI remain future compatibility work; see IOS.md. No release tags or installers.
+Commit/push demo, dispatch CI with ios_build=true, ios_demo=true, desktop_checks=false. Download/verify artifact, install app.taut.demo on the booted simulator and inspect launch. Preserve existing real app. Then user review populated layout before choosing navigation/layout changes. Phone signing and native auth/secure persistence remain future work. No release tags, installers, version change or tenant edits.
 
 ## Assumptions requiring confirmation
 
-No new confirmation needed for the authorized simulator retry. Simulator success will not establish phone readiness.
+No new approval needed for the agreed simulator demo. Some mock actions are simplified or explicitly unavailable; no real delivery/download is claimed. Local preferences/drafts may persist, mock data resets on reload.

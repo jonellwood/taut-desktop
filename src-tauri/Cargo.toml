@@ -5,6 +5,9 @@ description = "TAUT Desktop"
 authors = ["TAUT"]
 edition = "2021"
 
+[features]
+demo = []
+
 [lib]
 name = "taut_desktop_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]

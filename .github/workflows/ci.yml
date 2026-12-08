@@ -14,6 +14,11 @@ on:
         type: boolean
         default: false
 
+      ios_demo:
+        description: Use fictional data and disable native operations (separate TAUT Demo app)
+        type: boolean
+        default: false
+
 permissions:
   contents: read
 
@@ -36,10 +41,13 @@ jobs:
       - run: npm test
       - run: npm run check:ui
       - run: npm run build
+      - run: npm run build:demo
       - name: Install test browsers
         run: npx playwright install --with-deps chromium webkit
       - name: Run UI tests (mocked IPC, no Microsoft 365 access)
         run: npm run test:ui
+      - name: Verify isolated demo workspaces
+        run: npx playwright test --config playwright.demo.config.ts
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -87,9 +95,19 @@ jobs:
         run: brew install xcodegen cocoapods libimobiledevice
       - run: npm ci
       - name: Generate Xcode project
-        run: npm run tauri -- ios init --ci --skip-targets-install
+        env:
+          IOS_DEMO: ${{ inputs.ios_demo }}
+        run: |
+          args=()
+          if [ "$IOS_DEMO" = true ]; then args=(--config src-tauri/tauri.demo.conf.json); fi
+          npm run tauri -- ios init --ci --skip-targets-install "${args[@]}"
       - name: Build iOS simulator app without device signing
-        run: npm run tauri -- ios build --ci --debug --target aarch64-sim --no-sign
+        env:
+          IOS_DEMO: ${{ inputs.ios_demo }}
+        run: |
+          args=()
+          if [ "$IOS_DEMO" = true ]; then args=(--config src-tauri/tauri.demo.conf.json --features demo); fi
+          npm run tauri -- ios build --ci --debug --target aarch64-sim --no-sign "${args[@]}"
       - name: Package simulator app
         shell: bash
         run: |
@@ -108,7 +126,7 @@ jobs:
           shasum -a 256 release-artifacts/TAUT-ios-simulator.zip > release-artifacts/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: TAUT-ios-simulator-${{ github.sha }}
+          name: TAUT-ios-${{ inputs.ios_demo && 'demo-' || '' }}simulator-${{ github.sha }}
           path: release-artifacts/
           if-no-files-found: error
           retention-days: 14
