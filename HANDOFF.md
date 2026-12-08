@@ -4,34 +4,27 @@ Updated December 8, 2026. Current source and Git state are authoritative.
 
 ## Current objective
 
-Separate fictional-data iOS simulator demo is built, installed and visually verified. Await user layout review; no macOS/Windows native builds, and iOS authentication remains deferred.
+Implement and install the agreed phone Chats layout in TAUT Demo: separate full-width list/conversation/details, bottom tabs, compact plain-text composer. Preserve desktop behavior; no macOS/Windows native builds.
 
 ## Changes completed / files modified
 
-- `src/demo/`: shared mock command backend extracted verbatim from UI fixtures, populated current-date dataset, build-time IPC adapter, labeled scenario controls and demo banner styles.
-- `tests/ui/fixtures.ts`: imports/re-exports shared mock backend; behavior preserved.
-- `src/App.svelte`: demo connection/account labels explicitly say local sample data, never a real Microsoft connection.
-- `vite.config.ts`, `src/demo/core.ts`: demo-only module alias, preserving read-only native IPC globals.
-- `src/main.ts`, `.env.demo`, `package.json`: demo-only startup and separate demo frontend build/output.
-- `src-tauri/Cargo.toml`, `src-tauri/src/lib.rs`, `src-tauri/tauri.demo.conf.json`: separate TAUT Demo app identity; native demo commands rejected, plugins/workers skipped, restricted CSP/capabilities, config selects Cargo demo feature.
-- `.github/workflows/ci.yml`: manual ios_demo input passed to init/build; demo frontend/browser checks in CI. Desktop jobs remain manual opt-in.
-- `playwright.demo.config.ts`, `tests/demo/`, `tsconfig.ui.json`, `.gitignore`: browser smoke/safety/scenario/phone tests; separate demo artifacts directory.
-- `IOS.md`, `DECISIONS.md`, `PROJECT_STATUS.md`, `HANDOFF.md`: build notes and checkpoint. Existing uncommitted simulator-install/auth investigation notes were incorporated.
+- `src/App.svelte`: phone navigation/detail state, Back/list/draft preservation, bottom tabs and native More dialog, accessible signed-out entry, separate desktop panel snapshot, explicit plain-text sends/newline Enter, hidden formatting/emoji controls, inactive timeline inert without collapsing geometry, hidden-view read guards.
+- `src/phone.css`, `src/main.ts`: phone layout (<=700px), touch sizing, safe-area and visual viewport sizing, full-screen details, compact composer, responsive overlays.
+- `src/lib/ChatThread.svelte`: phone compact quoted composer; received formatting unchanged.
+- `src/demo/data.ts`, `src/demo/demo.css`: mocked attachments enabled; demo-banner height variable for viewport sizing.
+- `tests/ui/phone.spec.ts`, `tests/ui/fixtures.ts`, `tests/ui/preferences.spec.ts`, `tests/demo/demo.spec.ts`: navigation/scroll/draft/plain-send/formatting/resizing/More checks and phone screenshots; helpers accommodate phone navigation.
+- `IOS.md`, `DECISIONS.md`, `PROJECT_STATUS.md`, `HANDOFF.md`: current behavior and checkpoint.
 
 ## Verification
 
-130 Node tests, demo and normal frontend builds, UI typecheck passed. Normal production assets exclude demo startup/data. Shared mock extraction compared verbatim (except paths/type export). Six standalone demo checks passed across Chromium/WebKit: all workspaces, local chat send/reset, empty/errors/recovery, phone banner and blocked unknown/native/external operations; no external requests or browser errors.
+130 Node tests, demo and normal frontend builds, UI typecheck passed with existing frontend warnings. Existing layout/conversation regression cases passed; all 34 final phone/preferences/quoted-reply checks passed across Chromium/WebKit. Six standalone demo checks passed Chromium/WebKit, including populated phone conversation screenshots, no horizontal document overflow and no external/native fallback. Screens visually reviewed: full-width messages, compact composer and bottom tabs. Test fixture timing/hidden-role lookup issues were corrected; final list scroll check samples before hiding.
 
-Representative existing regression run: 134/136 passed; two Mail checks failed only on missing trace files because simultaneous runs shared output directories. Demo now has a separate output directory; all four focused Chromium/WebKit cases passed on rerun. No desktop native compile, real Microsoft writes or OAuth interaction.
-
-Previous full CI 48133606380: iOS simulator build succeeded, desktop jobs skipped; browser suite finished 987/988 with one WebKit Files PDF focus restoration failure. That issue is separate and not claimed fixed.
+No real Microsoft 365 writes, OAuth, Rust/native desktop build or permission changes.
 
 ## Unresolved issues / exact next steps
 
-Implementation pushed through `0855cb3`. Final demo run: https://github.com/jonellwood/taut-desktop/actions/runs/48142335694 . iOS simulator job succeeded, desktop Rust job skipped; frontend full CI still in progress at this checkpoint. Artifact ID 16208250597 downloaded to `/tmp/taut-demo-48142335694`; SHA-256 and ZIP integrity verified. Info.plist confirms `app.taut.demo`, name `TAUT Demo`, platform `iphonesimulator`. Installed and launched on iPhone 18 Pro / iOS 27.2 (PID 18158). Initial transient black launch screen cleared; screenshot `/tmp/taut-demo-launch-2.png` visually confirms demo banner, three populated conversations, Mail badge and local-data status without sign-in. Existing `app.taut.desktop` remains separate. All six demo checks reran successfully against final adapter/labels; demo/normal builds and UI typecheck passed with existing warnings.
-
-Next: user inspect populated workspaces, identify phone navigation/layout priorities, then implement the agreed layout changes. Check final frontend CI separately and track the preceding WebKit PDF focus failure without claiming it fixed. Phone signing and native auth/secure persistence remain future work. No release tags, installers, version change or tenant edits.
+Signed commit is waiting on the configured 1Password SSH signer (`commit.gpgsign=true`, `gpg.ssh.program=/Applications/1Password.app/Contents/MacOS/op-ssh-sign`). First attempt failed with “failed to fill whole buffer”; the retry (exec session 77309) failed with the same error; no commit is pending or created. Implementation and tests are staged. User has been asked to unlock 1Password for another signed retry or explicitly authorize one unsigned commit; do not disable signing without instruction. A premature old-source dispatch 48147220776 was cancelled. Exact next step: wait for user direction on signing, stage the handoff update, create the commit and verify its hash, then push. Only after verifying push, dispatch CI with ios_build=true, ios_demo=true, desktop_checks=false. Verify artifact and install the updated app.taut.demo on the booted simulator. Review native phone list and obtain keyboard/touch acceptance from user. Other workspace layouts and native iOS auth remain future work. Previous full CI had an independent WebKit Files PDF focus-restoration failure (987/988); not claimed fixed here. No tags, installers or version change.
 
 ## Assumptions requiring confirmation
 
-No new approval needed for the agreed simulator demo. Some mock actions are simplified or explicitly unavailable; no real delivery/download is claimed. Local preferences/drafts may persist, mock data resets on reload.
+Chats-first scope is approved. Native keyboard/attachment-picker behavior remains for manual acceptance; browser reduced-height checks are not a substitute for that. iPad retains existing wider layouts.

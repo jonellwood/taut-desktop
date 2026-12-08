@@ -6,8 +6,8 @@
  import MessageBody from './MessageBody.svelte';
  import MessageReactions from './MessageReactions.svelte';
  import type {Message} from './types';
- let {ownId,chatId,formatted=false,onFormat,replyText,sendError,uncertain,disabled,onText,onSend,onAcknowledge,onRefresh,root,replies,loading,error,chatName,group=false,onClose,onRetry,onOpenFile,onViewImage,onViewConversation}:
- {ownId:string;chatId:string;formatted?:boolean;onFormat:(value:boolean)=>void;replyText:string;sendError:string;uncertain:boolean;disabled:boolean;onText:(text:string)=>void;onSend:()=>void;onAcknowledge:()=>void;onRefresh:()=>void;root?:Message|null;replies:Message[];loading:boolean;error:string;chatName:string;group?:boolean;onClose:()=>void;onRetry:()=>void;onOpenFile:(url:string)=>void;onViewImage:(messageId:string,contentId:string)=>void;onViewConversation:(messageId:string)=>void}=$props();
+ let {ownId,chatId,compact=false,formatted=false,onFormat,replyText,sendError,uncertain,disabled,onText,onSend,onAcknowledge,onRefresh,root,replies,loading,error,chatName,group=false,onClose,onRetry,onOpenFile,onViewImage,onViewConversation}:
+ {ownId:string;chatId:string;compact?:boolean;formatted?:boolean;onFormat:(value:boolean)=>void;replyText:string;sendError:string;uncertain:boolean;disabled:boolean;onText:(text:string)=>void;onSend:()=>void;onAcknowledge:()=>void;onRefresh:()=>void;root?:Message|null;replies:Message[];loading:boolean;error:string;chatName:string;group?:boolean;onClose:()=>void;onRetry:()=>void;onOpenFile:(url:string)=>void;onViewImage:(messageId:string,contentId:string)=>void;onViewConversation:(messageId:string)=>void}=$props();
  let replyInput=$state<HTMLTextAreaElement>();
  function author(message:Message){return message.sender==='me'?'You':message.senderName||(group?'Participant unavailable':chatName);}
  function time(message:Message){const value=new Date(message.createdDateTime??'');return Number.isNaN(value.getTime())?message.time:value.toLocaleString(undefined,{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});}
@@ -45,7 +45,7 @@
  <footer>
   <form onsubmit={(event)=>{event.preventDefault();onSend();}}>
    <label for="quoted-reply">Reply with quote</label>
-   <FormattingToolbar text={replyText} {formatted} input={replyInput} {disabled} {onText} {onFormat}/>
+   {#if !compact}<FormattingToolbar text={replyText} {formatted} input={replyInput} {disabled} {onText} {onFormat}/>{/if}
    <textarea use:continueList={{formatted,onText}} bind:this={replyInput} id="quoted-reply" aria-label="Quoted reply" rows="4" value={replyText} disabled={disabled} oninput={(event)=>onText(event.currentTarget.value)} placeholder="Write a reply…"></textarea>
    {#if sendError}<p role="alert">{sendError}</p>{/if}
    {#if uncertain}<button type="button" disabled={disabled} onclick={onRefresh}>Refresh chat messages</button><button type="button" disabled={disabled} onclick={onAcknowledge}>I checked Teams — enable retry</button>{/if}

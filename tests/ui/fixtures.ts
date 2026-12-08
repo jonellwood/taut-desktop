@@ -41,7 +41,8 @@ export { expect };
 export async function signIn(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeEnabled();
+  if((page.viewportSize()?.width??1440)<=700)await expect(page.getByRole('button',{name:'New conversation',exact:true})).toBeEnabled();
+  else await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeEnabled();
   await row(page,alex.displayName).click();
   await expect(page.locator('.conversation-header')).toContainText(alex.displayName);
 }

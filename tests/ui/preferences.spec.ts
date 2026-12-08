@@ -17,7 +17,7 @@ test('categorized preferences preserve unfinished forms and keep footer reachabl
  await expect(page.getByRole('button',{name:'Done',exact:true})).toBeInViewport();expect(graph.writes).toEqual([]);
 });
 test('preferences fit a small window with keyboard accessible segmented choices',async({page,graph},info)=>{
- await page.setViewportSize({width:620,height:600});await signIn(page);await page.getByRole('button',{name:'Settings',exact:true}).click();
+ await page.setViewportSize({width:620,height:600});await signIn(page);await page.getByRole('button',{name:'More workspaces',exact:true}).click();await page.getByRole('button',{name:'Settings',exact:true}).click();
  const group=page.getByRole('group',{name:'Appearance',exact:true});const system=group.getByRole('radio',{name:'System',exact:true});
  await system.focus();await page.keyboard.press('ArrowRight');await expect(group.getByRole('radio',{name:'Light',exact:true})).toBeChecked();
  await expect(page.getByRole('button',{name:'Done',exact:true})).toBeInViewport();

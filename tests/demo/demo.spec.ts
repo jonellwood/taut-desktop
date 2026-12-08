@@ -38,5 +38,8 @@ test('phone demo labels remain visible and unknown commands fail without native 
   return results;
  });
  expect(blocked[0]).toContain('Blocked unexpected mock command');expect(blocked[1]).toContain('external links are disabled');expect(blocked[2]).toContain('native file export');
+ await page.screenshot({path:info.outputPath('phone-demo-list.png')});
+ await page.getByRole('button',{name:/Alex Example/}).first().click();await expect(page.getByLabel('Message',{exact:true})).toBeVisible();await expect(page.getByLabel('Message formatting',{exact:true})).toHaveCount(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:info.outputPath('phone-demo.png')});
 });

@@ -4,7 +4,7 @@
  import {version as releaseVersion} from '../package.json';
  import FilePdfButton from './lib/FilePdfButton.svelte';
  import { tick, onMount } from 'svelte';
- import { NotebookPen, MessageCircle, Bell, Users, Phone, Files, Settings, Search, Command, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Send, SquarePen, Paperclip, Smile, MoreHorizontal, Video, X, Check, UserPlus, UserMinus, PencilLine, LogIn, Trash2, Undo2, EyeOff, Eye, ChevronRight, Moon, Sun, LayoutPanelTop, LogOut, PanelLeft, PanelRight, Scan, Pin, PinOff, Building2, MessagesSquare, Mail, CalendarDays } from 'lucide-svelte';
+ import { NotebookPen, MessageCircle, ArrowLeft, Info, Bell, Users, Phone, Files, Settings, Search, Command, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Send, SquarePen, Paperclip, Smile, MoreHorizontal, Video, X, Check, UserPlus, UserMinus, PencilLine, LogIn, Trash2, Undo2, EyeOff, Eye, ChevronRight, Moon, Sun, LayoutPanelTop, LogOut, PanelLeft, PanelRight, Scan, Pin, PinOff, Building2, MessagesSquare, Mail, CalendarDays } from 'lucide-svelte';
  import { existingChat, pendingConversation, pendingGroupConversation, submitMessage, isUserMessage } from './lib/pending';
  import {panelResize} from './lib/panel-resize';
  import {attachmentInput} from './lib/attachment-input';
@@ -34,7 +34,7 @@
  let emailChatSource=$state<MailMessage|null>(null);
  let emailChatDrafts=$state<Record<string,{account:string;email:MailMessage;ready:boolean}>>({});
  let sharedEmail=$state<{chatId:string;account:string;email:EmailSnapshot;messageId?:string}|null>(null);
- function showSharedEmail(email:EmailSnapshot,messageId?:string){sharedEmail={chatId:selected.id,account:ownId,email,messageId};detailsOpen=true;}
+ function showSharedEmail(email:EmailSnapshot,messageId?:string){sharedEmail={chatId:selected.id,account:ownId,email,messageId};if(phone)phoneDetails=true;else detailsOpen=true;}
  function savedEmailLinks(){try{return restoreMailChat(localStorage.getItem(mailChatKey(ownId)));}catch{return [];}}
  function sourceEmail(){if(!sharedEmail?.messageId)return;const link=savedEmailLinks().find(row=>row.chatId===selected.id&&row.messageId===sharedEmail?.messageId);if(link)discoverMail({id:link.emailId,subject:sharedEmail.email.subject});}
  function hasSourceEmail(){return !!sharedEmail?.messageId&&savedEmailLinks().some(row=>row.chatId===selected.id&&row.messageId===sharedEmail?.messageId);}
@@ -208,6 +208,23 @@
  let ownMailAddresses=$state<string[]>([]);
  let selectedId=$state('');
  let mode:WorkspaceMode=$state('chats');
+ let phone=$state(false),phoneList=$state(true),phoneDetails=$state(false),phoneMore=$state(false),phoneKeyboard=$state(false);
+ let moreDialog=$state<HTMLDialogElement>();
+ let desktopLayoutSnapshot:{sidebar:boolean;details:boolean}|null=null;
+ onMount(()=>{
+   const media=matchMedia('(max-width: 700px)');
+   const update=()=>{const next=media.matches;if(next&&!phone)desktopLayoutSnapshot={sidebar:sidebarOpen,details:detailsOpen};if(!next&&phone&&desktopLayoutSnapshot){sidebarOpen=desktopLayoutSnapshot.sidebar;detailsOpen=desktopLayoutSnapshot.details;desktopLayoutSnapshot=null;}phone=next;document.documentElement.classList.toggle('phone-layout',phone);if(!phone){phoneMore=false;phoneDetails=false;}};
+   update();media.addEventListener('change',update);
+   const viewport=window.visualViewport;
+   const size=()=>{document.documentElement.style.setProperty('--phone-viewport-height',`${viewport?.height??innerHeight}px`);phoneKeyboard=!!viewport&&viewport.height<innerHeight-120;};
+   size();viewport?.addEventListener('resize',size);viewport?.addEventListener('scroll',size);
+   return()=>{media.removeEventListener('change',update);viewport?.removeEventListener('resize',size);viewport?.removeEventListener('scroll',size);document.documentElement.style.removeProperty('--phone-viewport-height');document.documentElement.classList.remove('phone-layout');};
+ });
+ function phoneWorkspace(next:WorkspaceMode){mode=next;phoneList=true;phoneDetails=false;phoneMore=false;sidebarOpen=true;}
+ async function phoneBack(){phoneList=true;phoneDetails=false;selectedReadEligible=false;composerInput?.blur();await tick();document.querySelector<HTMLButtonElement>('.chat-row.selected')?.focus({preventScroll:true});}
+ function closePhoneDetails(){phoneDetails=false;closeReplyThread();sharedEmail=null;void tick().then(()=>document.querySelector<HTMLButtonElement>('.phone-info')?.focus());}
+ async function openPhoneMore(){phoneMore=true;await tick();moreDialog?.showModal();}
+
  function savedLayout(){
    const defaults={sidebar:true,details:true,restoreSidebar:true,restoreDetails:true};
    try{const value=JSON.parse(localStorage.getItem('taut.layout.v1')??'null');
@@ -218,13 +235,14 @@
  const initialLayout=savedLayout();
  let sidebarOpen=$state(initialLayout.sidebar);
  let detailsOpen=$state(initialLayout.details);
+ const chatDetailsOpen=$derived(phone?phoneDetails:detailsOpen);
  let focusRestore=$state({sidebar:initialLayout.restoreSidebar,details:initialLayout.restoreDetails});
  let focusMode=$derived(!sidebarOpen&&!detailsOpen);
  function toggleFocus(){
    if(focusMode){sidebarOpen=focusRestore.sidebar;detailsOpen=focusRestore.details;if(!sidebarOpen&&!detailsOpen)sidebarOpen=true;}
    else{focusRestore={sidebar:sidebarOpen,details:detailsOpen};sidebarOpen=false;detailsOpen=false;}
  }
- $effect(()=>{try{localStorage.setItem('taut.layout.v1',JSON.stringify({sidebar:sidebarOpen,details:detailsOpen,restoreSidebar:focusRestore.sidebar,restoreDetails:focusRestore.details}));}catch{/* Layout controls still work when storage is unavailable. */}});
+ $effect(()=>{if(phone)return;try{localStorage.setItem('taut.layout.v1',JSON.stringify({sidebar:sidebarOpen,details:detailsOpen,restoreSidebar:focusRestore.sidebar,restoreDetails:focusRestore.details}));}catch{/* Layout controls still work when storage is unavailable. */}});
  let discoveryOpen=$state(false);
  let mailOpen=$state<MailMessage|null>(null);
  let mailNavigation=$state(0);
@@ -292,6 +310,7 @@
  let paletteInput = $state<HTMLInputElement | undefined>(undefined);
  const noSelection:Conversation={id:'empty',name:'Select a conversation',initials:'—',status:'offline',preview:'Choose a chat to read messages',time:'',unread:0,messages:[]};
  let selected=$derived(chats.find(c=>c.id===selectedId)??noSelection);
+ $effect(()=>{if(phone&&selected.id==='empty'){phoneDetails=false;phoneList=true;}});
  const canStageFiles=$derived(!discoveryOpen&&isLive&&mode==='chats'&&!!selected&&selected.id!=='empty'&&!selected.hidden&&!sendBusy&&!stagingBusy&&!groupBusy&&!operationBusy&&!authBusy&&!reauthRequired);
  let replyThread=$state<{chatId:string;rootId:string}|null>(null);
  let quotedParent=$state<Message|null>(null);let quotedLoading=$state(false);let quotedError=$state('');let quoteVersion=0;
@@ -311,11 +330,11 @@
    if(!activeThread||!threadRoot||threadRoot.deleted||sendBusy||stagingBusy||authBusy||operationBusy||groupBusy||reauthRequired||selected.hidden)return;
    const {chatId,rootId}=activeThread;const key=replyKey;const text=(replyDrafts[key]??'').trim();const session=nameSession;
    if(!text||replyUncertain[key])return;
-   const sizeError=messageSizeError(text,formattedReplies[key]);if(sizeError){replyErrors[key]=sizeError;return;}
-   if(formattedReplies[key]&&!formatDraft(text).visible){replyErrors[key]='Write a nonempty reply before sending.';return;}
+   const sizeError=messageSizeError(text,!phone&&formattedReplies[key]);if(sizeError){replyErrors[key]=sizeError;return;}
+   if(!phone&&formattedReplies[key]&&!formatDraft(text).visible){replyErrors[key]='Write a nonempty reply before sending.';return;}
    sendBusy=true;replyErrors[key]='';
    try{
-     const result=await invoke<{status:string;message?:ApiMessage;error?:string}>('graph_reply_with_quote',{chatId,messageId:rootId,ownId,text,...(formattedReplies[key]?{formatted:true}:{})});
+     const result=await invoke<{status:string;message?:ApiMessage;error?:string}>('graph_reply_with_quote',{chatId,messageId:rootId,ownId,text,...(!phone&&formattedReplies[key]?{formatted:true}:{})});
      if(session!==nameSession)return;
      if(result.status==='sent'&&result.message?.id){
        const sent=convertChatMessage(result.message,chatId);sent.sender='me';sent.replyIds=[rootId];
@@ -328,7 +347,7 @@
  function closeReplyThread(){replyThread=null;quotedParent=null;quotedLoading=false;quotedError='';quoteVersion++;}
  async function viewQuotedInConversation(messageId:string){
    const chatId=selected.id;
-   closeReplyThread();
+   closeReplyThread();phoneDetails=false;
    await tick();
    if(selected.id!==chatId||!messageViewport)return;
    const node=Array.from(messageViewport.querySelectorAll<HTMLElement>('[data-message-id]')).find(node=>node.dataset.messageId===messageId);
@@ -337,7 +356,7 @@
  async function openReplyThread(rootId:string){
    if(!isLive||selected.id==='empty'||selected.id.startsWith('pending:'))return;
    const chatId=selected.id;const session=nameSession;const version=++quoteVersion;
-   replyThread={chatId,rootId};quotedParent=null;quotedError='';quotedLoading=false;detailsOpen=true;
+   replyThread={chatId,rootId};quotedParent=null;quotedError='';quotedLoading=false;if(phone)phoneDetails=true;else detailsOpen=true;
    if(selected.messages.some(m=>m.id===rootId)){
      await tick();
      if(version===quoteVersion&&selected.id===chatId&&messageViewport){
@@ -416,11 +435,12 @@
  ];
  let matchingCommands=$derived(commands.filter(c=>c.label.toLowerCase().includes(commandSearch.toLowerCase())));
  function openPalette(){paletteOpen=true;commandSearch='';tick().then(()=>paletteInput?.focus());}
- async function focusConversationSearch(){sidebarOpen=true;mode='chats';await tick();conversationSearch?.focus();}
+ async function focusConversationSearch(){phoneList=true;phoneDetails=false;sidebarOpen=true;mode='chats';await tick();conversationSearch?.focus();}
  function execCommand(fn:()=>void){fn();paletteOpen=false;}
  function keys(e:KeyboardEvent){
   if(discoveryOpen){if(e.key==='Escape'){e.preventDefault();discoveryOpen=false;}return;}
   if(changeTarget||emojiTarget)return;
+  if(e.key==='Escape'&&phone&&phoneDetails&&!lightbox&&!settingsOpen&&!whatsNewOpen&&!paletteOpen&&!newChatOpen){e.preventDefault();closePhoneDetails();return;}
   if((e.metaKey||e.ctrlKey)&&e.shiftKey&&e.key.toLowerCase()==='k'){e.preventDefault();openPalette();}
   if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&e.key.toLowerCase()==='k'){e.preventDefault();void focusConversationSearch();}
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='\\'){e.preventDefault();sidebarOpen=!sidebarOpen;}
@@ -436,7 +456,7 @@
    return dateKey(date.toISOString())===dateKey(new Date().toISOString())?date.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):date.toLocaleDateString();
  }
  function markVisibleRead(){
-   if(!isLive||!selectedReadEligible||!chatWritePermission||reauthRequired||authBusy||unreadBusy===selectedId||pinMenuId||mode!=='chats'||changeTarget||emojiTarget||newChatOpen||settingsOpen||profileStatusOpen||whatsNewOpen||paletteOpen||discoveryOpen||lightbox||document.hidden||!document.hasFocus()||!messageViewport||messageViewport.scrollHeight-messageViewport.scrollTop-messageViewport.clientHeight>2)return;
+   if(phone&&(phoneList||phoneDetails)||!isLive||!selectedReadEligible||!chatWritePermission||reauthRequired||authBusy||unreadBusy===selectedId||pinMenuId||mode!=='chats'||changeTarget||emojiTarget||newChatOpen||settingsOpen||profileStatusOpen||whatsNewOpen||paletteOpen||discoveryOpen||lightbox||document.hidden||!document.hasFocus()||!messageViewport||messageViewport.scrollHeight-messageViewport.scrollTop-messageViewport.clientHeight>2)return;
    const chat=chats.find(c=>c.id===selectedId);if(!chat||chat.hidden||!chat.unread||chat.id.startsWith('pending:'))return;
    const raw=knownChats.find(c=>c.id===chat.id);
    const latest=[...chat.messages].reverse().find(m=>!m.activity);
@@ -935,6 +955,7 @@
    }finally{messageInFlight.delete(chatId);if(session===nameSession)historyBusy[chatId]=false;}
  }
  function selectChat(id:string,read=false){
+   phoneList=false;phoneDetails=false;
    emojiTarget=null;closeReplyThread();sharedEmail=null;
    if(read)delete unreadPendingUntil[id];
    selectedReadEligible=read;readSelection++;readError='';
@@ -984,7 +1005,7 @@
  const text=draft.trim();
    const filesAtSubmit=[...selectedFiles];
    if((!text && !filesAtSubmit.length) || mode!=='chats' || sendBusy || stagingBusy || groupBusy || operationBusy || authBusy || reauthRequired || selected?.hidden || !selected || selected.id==='empty')return;
-   const sizeError=messageSizeError(text,formattedDrafts[selectedId]);if(sizeError){sendError=sizeError;return;}
+   const sizeError=messageSizeError(text,!phone&&formattedDrafts[selectedId]);if(sizeError){sendError=sizeError;return;}
    if(filesAtSubmit.length){
      if(!isLive)return;
      if(selected.id.startsWith('pending:') && !text){sendError='Write a first message before creating this conversation.';return;}
@@ -997,7 +1018,7 @@
    const pendingGroup=selected.pendingGroup;
    const recipient=originalId.startsWith('pending:')&&!pendingGroup?originalId.slice(8):undefined;
    const reusable=recipient?existingChat(knownChats,recipient,ownId):undefined;
-   let chatId=reusable?.id??originalId;const formattedAtSubmit=formattedDrafts[originalId]??false;
+   let chatId=reusable?.id??originalId;const formattedAtSubmit=!phone&&(formattedDrafts[originalId]??false);
    const emailOrigin=emailChatDrafts[originalId];const emailRecipient=selected.name;
    if(emailOrigin&&(!text||!emailOrigin.ready)){sendError='Write a reply before sharing email context.';return;}
    const draftAtSubmit=draft;sendBusy=true;sendError='';
@@ -1052,6 +1073,7 @@
    return {update:()=>{void tick().then(resize);},destroy:()=>{active=false;observer.disconnect();cancelAnimationFrame(frame);}};
  }
  function composerKeys(event:KeyboardEvent){
+   if(phone)return;
    if(event.key==='Enter' && !event.isComposing && (formattedDrafts[selectedId]?(event.metaKey||event.ctrlKey):!event.shiftKey)){event.preventDefault();void send();}
  }
  function openComposerEmoji(event:MouseEvent){
@@ -1169,7 +1191,7 @@
 </script>
 {#if profileStatusOpen&&isLive}{#key ownId}<ProfileStatus {ownId} name={signedInName} label={userPresence(ownId).label} color={userPresence(ownId).color} permitted={collaboration.writePresence} onRefresh={refreshOwnPresence} onClose={()=>{profileStatusOpen=false;setTimeout(()=>document.querySelector<HTMLButtonElement>('.my-avatar')?.focus(),0);}}/>{/key}{/if}
 <svelte:window onclick={closePinMenu} onkeydown={keys} onfocus={windowFocused}/>
-<div use:attachmentInput={{enabled:canStageFiles,onFiles:files=>{void stageFiles(files)},onError:message=>attachmentInputNotice=message,onDrag:active=>fileDragActive=active}} class="app" class:dense style={`--sidebar-width:${sidebarWidth}px`}>
+<div use:attachmentInput={{enabled:canStageFiles,onFiles:files=>{void stageFiles(files)},onError:message=>attachmentInputNotice=message,onDrag:active=>fileDragActive=active}} class="app" class:dense class:phone class:phone-list={phone&&phoneList} class:phone-thread={phone&&!phoneList} class:phone-details={phone&&phoneDetails} class:phone-chats={phone&&mode==='chats'} class:phone-keyboard={phone&&phoneKeyboard} style={`--sidebar-width:${sidebarWidth}px`}>
  <div class="layout-bar"><span class="layout-caption">TAUT <span>/ YOUR WORKSPACE</span></span><button type="button" class="unified-search-launch" disabled={!isLive} aria-label="Search chats, mail, files and calendar" onclick={()=>discoveryOpen=true}><Search size={16}/><span>Search chats, mail, files and calendar</span></button><div class="layout-controls" role="toolbar" aria-label="Workspace layout">
   <button type="button" aria-label="Toggle conversation sidebar" disabled={mode==='files'||mode==='desk'} aria-pressed={sidebarOpen} title="Conversation sidebar" onclick={()=>sidebarOpen=!sidebarOpen}><PanelLeft size={17}/></button>
   <button type="button" aria-label="Toggle details panel" aria-pressed={detailsOpen&&(mode==='calendar'&&calendarDetailsAvailable||mode==='mail'&&mailDetailsAvailable||mode==='teams'||mode==='people'||mode==='files'||mode==='desk'||mode==='chats'&&selected.id!=='empty')} disabled={mode==='calendar'?!calendarDetailsAvailable:mode==='mail'?!mailDetailsAvailable:mode!=='files'&&mode!=='desk'&&mode!=='teams'&&mode!=='people'&&(mode!=='chats'||selected.id==='empty')} title={mode==='desk'?'My Desk item details':mode==='files'?'Files selection details':mode==='calendar'?'Calendar event details':mode==='mail'?'Mail conversation details and shared media':mode==='people'?'Coworker shared connections':mode==='teams'?'Channel details or reply thread':mode==='chats'&&selected.id!=='empty'?'Conversation details':'Choose a conversation to show details'} onclick={()=>detailsOpen=!detailsOpen}><PanelRight size={17}/></button>
@@ -1190,10 +1212,11 @@
    <button class="my-avatar" tabindex="0" aria-label="Your status and preferences" disabled={!isLive} onclick={()=>profileStatusOpen=true} title={signedInName?`${signedInName} · ${userPresence(ownId).label}`:"Not signed in"}>{signedInName? signedInName[0]:"—"}{#if isLive}<i class="own-presence-dot" style:background={userPresence(ownId).color} aria-hidden="true"></i>{/if}</button>
   </div>
  </aside>
- {#if sidebarOpen&&mode!=='files'&&mode!=='desk'&&mode!=='calendar'&&mode!=='teams'&&mode!=='mail'&&mode!=='people'}
+ {#if (phone&&mode==='chats'||sidebarOpen)&&mode!=='files'&&mode!=='desk'&&mode!=='calendar'&&mode!=='teams'&&mode!=='mail'&&mode!=='people'}
  <aside class="sidebar" aria-label="Conversations">
-  <div class="sidebar-head"><div><div class="eyebrow">WORKSPACE</div><h1>{mode==='chats'?'Messages':nav.find(n=>n.id===mode)?.label}</h1></div><div class="sidebar-head-actions">{#if mode==='chats'}<button class="small-button" title="New conversation" aria-label="New conversation" disabled={!isLive||authBusy} onclick={openNewChat}><SquarePen size={18}/></button>{/if}<button class="small-button" aria-label="Collapse sidebar" title="Collapse sidebar" onclick={()=>sidebarOpen=false}><PanelLeftClose size={18}/></button></div></div>
+  <div class="sidebar-head"><div><div class="eyebrow">WORKSPACE</div><h1>{mode==='chats'?(phone?'Chats':'Messages'):nav.find(n=>n.id===mode)?.label}</h1></div><div class="sidebar-head-actions">{#if mode==='chats'}<button class="small-button" title="New conversation" aria-label="New conversation" disabled={!isLive||authBusy} onclick={openNewChat}><SquarePen size={18}/></button>{/if}<button class="small-button" aria-label="Collapse sidebar" title="Collapse sidebar" onclick={()=>sidebarOpen=false}><PanelLeftClose size={18}/></button></div></div>
   {#if mode==='chats'}
+   {#if phone&&!isLive}<div class="phone-connect"><p>Connect Microsoft 365 to see your conversations.</p><button type="button" disabled={authBusy} onclick={signIn}>{authBusy?authPhase:'Sign in'}</button></div>{/if}
    <label class="search-field"><Search size={17}/><input bind:this={conversationSearch} bind:value={search} disabled={!isLive} placeholder="Search conversations" aria-label="Search conversations"/><kbd>⌘ K</kbd></label>
    {#if isLive}<button class="hidden-chats-toggle" type="button" aria-pressed={showHidden} onclick={()=>showHidden=!showHidden}>{showHidden?'Back to visible chats':`Hidden chats (${chats.filter(c=>c.hidden).length})`}</button>{/if}
    <div class="list-scroll">{#if pinError}<div class="pin-error" role="alert">{pinError}<button type="button" aria-label="Dismiss pin error" onclick={()=>pinError=''}>×</button></div>{/if}<div class="list-label">PINNED <span>{filtered.filter(c=>isPinned(c)).length}</span></div>
@@ -1206,7 +1229,7 @@
   <div class="sidebar-foot"><span class="live-dot" class:presence-muted={!isLive}></span>{isDemo?'DEMO · LOCAL DATA':isLive?'MICROSOFT 365 · CONNECTED':'NOT CONNECTED'} <span class="spacer"></span>{#if isLive}<button class="auth-action" disabled={authBusy} onclick={signOut}>Sign out</button>{:else}<button class="auth-action" disabled={authBusy} onclick={signIn}>{authBusy?authPhase:'Sign in'}</button>{/if}</div>
  </aside><div class="resize-handle" role="separator" aria-label="Resize conversation panel" aria-orientation="vertical" tabindex="0" use:panelResize={(clientX)=>sidebarWidth=Math.min(490,Math.max(220,clientX-68))} onkeydown={(e)=>{if(e.key==='ArrowRight')sidebarWidth=Math.min(490,sidebarWidth+20);if(e.key==='ArrowLeft')sidebarWidth=Math.max(220,sidebarWidth-20)}}></div>
  {/if}
- <main class="main">
+ <main class="main" inert={phone&&mode==='chats'&&(phoneList||phoneDetails)}>
   {#if mode==='teams'}{#key `${ownId}:${channelNavigation}`}<TeamsWorkspace onSearchConsumed={()=>channelSearchTarget=null} searchTarget={channelSearchTarget} presencePermitted={collaboration.readPresence} onCloseDetails={()=>detailsOpen=false} drafts={channelDrafts} sendBusy={sendBusy} onSendBusy={(busy)=>sendBusy=busy} {isLive} {ownId} {sidebarOpen} {detailsOpen} {authBusy} onSignIn={signIn} onSignOut={signOut} onThreadOpen={()=>detailsOpen=true}/>{/key}
   {:else if mode==='calendar'}{#key `${ownId}:${isLive}:${calendarNavigation}`}<CalendarWorkspace initialEvent={calendarTarget?.ownId===ownId?calendarTarget.event:null} onNavigationHandled={()=>calendarTarget=null} {ownId} {isLive} {sidebarOpen} {detailsOpen} onOpenDetails={()=>detailsOpen=true} onDetailsAvailable={value=>calendarDetailsAvailable=value} onCloseDetails={()=>detailsOpen=false} onSignIn={signIn}/>{/key}
   {:else if mode==='mail'}{#key `${ownId}:${isLive}:${mailNavigation}`}<MailWorkspace threadOrder={mailThreadOrder} onContinueChat={continueEmailInChat} onOpenChat={(chatId,messageId)=>{void discoverChat(chatId,messageId,true).catch(()=>{sendError="That chat message is unavailable. Refresh Chats and try again.";});}} inboxUnread={mailCount} unreadStale={mailCountStale} syncRevision={mailSync} onMailboxChanged={()=>mailCountRefresh++} onOpenCalendar={event=>{calendarTarget={ownId,event};sidebarOpen=true;detailsOpen=true;mode='calendar';}} readDelay={mailReadDelay} {detailsOpen} onDetails={open=>detailsOpen=open} onDetailsAvailable={value=>mailDetailsAvailable=value} {ownId} {ownMailAddresses} defaultPresentation={mailPresentation} initialDraft={chatEmailDraft} onRecipientHandled={()=>{mailRecipient='';chatEmailDraft=null;}} initialRecipient={mailRecipient} initialMessage={mailOpen} {isLive} {sidebarOpen} {authBusy} onSidebar={open=>sidebarOpen=open} onSignIn={signIn}/>{/key}
@@ -1218,7 +1241,7 @@
     <Welcome signedIn={isLive} onSignIn={signIn} onNew={openNewChat} onSearch={focusConversationSearch} onRefresh={refreshMessages} onSidebar={()=>sidebarOpen=true} {sidebarOpen} busy={refreshBusy||authBusy||operationBusy}/>
 
    {:else}
-   <header class="conversation-header"><div class="header-person">{#if !sidebarOpen}<button class="small-button" title="Expand sidebar" aria-label="Expand sidebar" onclick={()=>sidebarOpen=true}><PanelLeftOpen size={19}/></button>{/if}<span class="avatar header-avatar">{selected.initials}<i aria-hidden="true" style:background={chatPresence(selected).color} title={chatPresence(selected).label}></i></span><div><strong>{selected.name}</strong><small class:presence-muted={chatPresence(selected).label==='Presence unavailable'} style:color={chatPresence(selected).color}>{chatPresence(selected).label}</small></div></div><div class="header-actions">{#if isLive&&selected.id!=='empty'&&!selected.id.startsWith('pending:')}<button type="button" title={chatWritePermission?(selected.hidden?'Return this chat to your list':'Hide only for you; history stays'):'Requires delegated Chat.ReadWrite consent and a fresh sign-in'} aria-label={selected.hidden?'Unhide conversation for me':'Hide conversation for me'} disabled={!chatWritePermission||sendBusy||stagingBusy||groupBusy||operationBusy||authBusy||reauthRequired} onclick={()=>requestChange(selected.hidden?'unhide':'hide')}>{#if selected.hidden}<Eye size={18}/>{:else}<EyeOff size={18}/>{/if}</button>{/if}<button title="Calls require integration" aria-label="Call (not yet implemented)" disabled><Phone size={18}/></button><button title="Meetings require integration" aria-label="Video (not yet implemented)" disabled><Video size={18}/></button><div class="vert-divider"></div>{#if isLive}<button title="Refresh messages" aria-label="Refresh messages" disabled={refreshBusy} onclick={refreshMessages}><span class="refresh-symbol" class:spinning={refreshBusy}>↻</span></button>{/if}<button title="Command Palette" aria-label="Commands" onclick={openPalette}><MoreHorizontal size={19}/></button></div></header>
+   <header class="conversation-header"><div class="header-person">{#if phone}<button type="button" class="phone-back" aria-label="Back to conversations" onclick={phoneBack}><ArrowLeft size={22}/></button>{/if}{#if !phone&&!sidebarOpen}<button class="small-button" title="Expand sidebar" aria-label="Expand sidebar" onclick={()=>sidebarOpen=true}><PanelLeftOpen size={19}/></button>{/if}<span class="avatar header-avatar">{selected.initials}<i aria-hidden="true" style:background={chatPresence(selected).color} title={chatPresence(selected).label}></i></span><div><strong>{selected.name}</strong><small class:presence-muted={chatPresence(selected).label==='Presence unavailable'} style:color={chatPresence(selected).color}>{chatPresence(selected).label}</small></div></div><div class="header-actions">{#if phone}<button type="button" class="phone-info" aria-label="Conversation details" onclick={()=>phoneDetails=true}><Info size={22}/></button>{/if}{#if isLive&&selected.id!=='empty'&&!selected.id.startsWith('pending:')}<button type="button" title={chatWritePermission?(selected.hidden?'Return this chat to your list':'Hide only for you; history stays'):'Requires delegated Chat.ReadWrite consent and a fresh sign-in'} aria-label={selected.hidden?'Unhide conversation for me':'Hide conversation for me'} disabled={!chatWritePermission||sendBusy||stagingBusy||groupBusy||operationBusy||authBusy||reauthRequired} onclick={()=>requestChange(selected.hidden?'unhide':'hide')}>{#if selected.hidden}<Eye size={18}/>{:else}<EyeOff size={18}/>{/if}</button>{/if}<button title="Calls require integration" aria-label="Call (not yet implemented)" disabled><Phone size={18}/></button><button title="Meetings require integration" aria-label="Video (not yet implemented)" disabled><Video size={18}/></button><div class="vert-divider"></div>{#if isLive}<button title="Refresh messages" aria-label="Refresh messages" disabled={refreshBusy} onclick={refreshMessages}><span class="refresh-symbol" class:spinning={refreshBusy}>↻</span></button>{/if}<button title="Command Palette" aria-label="Commands" onclick={openPalette}><MoreHorizontal size={19}/></button></div></header>
    <section class="messages" use:watchMessageSize bind:this={messageViewport} onscroll={trackScroll} aria-label="Chat messages">{#if historyNext[selected.id]}<button class="outline-button" disabled={historyBusy[selected.id]} onclick={()=>loadMessages(selected.id,'older')}>{historyBusy[selected.id]?'Loading older messages…':'Load older messages'}</button>{/if}{#if historyError[selected.id]}<p role="alert">{historyError[selected.id]}</p>{/if}{#each selected.messages as m,i (m.id)}
     {#if i===0 || (m.createdDateTime && dateKey(m.createdDateTime)!==dateKey(selected.messages[i-1]?.createdDateTime??''))}
       <div class="day-marker"><span>{m.createdDateTime?dayLabel(m.createdDateTime):'History'}</span></div>
@@ -1267,15 +1290,24 @@
     <button type="button" onclick={()=>{if(selected)selected.creationUncertain=false;sendError=''}}>I checked Teams — enable retry</button>
    </div>{/if}
    <input class="file-picker" type="file" multiple bind:this={fileInput} aria-label="Choose attachment files" onchange={selectFiles} disabled={!canStageFiles}/>
-   <div class="compose-format-area"><FormattingToolbar text={draft} formatted={formattedDrafts[selectedId]??false} input={composerInput} disabled={sendBusy||stagingBusy||groupBusy||operationBusy||authBusy||selected.hidden||selected.id==='empty'} onText={text=>{draft=text;drafts[selectedId]=text}} onFormat={value=>formattedDrafts[selectedId]=value}/></div>
-   <form class="composer" class:file-drag-active={fileDragActive} onsubmit={(e)=>{e.preventDefault();send()}}>{#if fileDragActive}<div class="attachment-drop-cue" role="status">Drop to attach · stays local until Send</div>{/if}<button type="button" title="Attach files, drop files here, or paste an image (up to 5 files, 10 MB each)" aria-label="Attach files" disabled={!canStageFiles} onclick={()=>fileInput?.click()}><Paperclip size={19}/></button><textarea rows="1" bind:this={composerInput} use:autosizeComposer={draft} use:continueList={{formatted:formattedDrafts[selectedId]??false,onText:text=>{draft=text;drafts[selectedId]=text}}} onkeydown={composerKeys} value={draft} oninput={(e)=>{draft=e.currentTarget.value;drafts[selectedId]=draft;if(emailChatDrafts[selectedId])emailChatDrafts[selectedId].ready=true}} placeholder={`Message ${selected.name}…`} disabled={sendBusy || stagingBusy || groupBusy || operationBusy || authBusy || selected.hidden || selected.id==='empty'} aria-label="Message" title={formattedDrafts[selectedId]?"Enter for a new line; ⌘Enter to send":"Enter to send; Shift+Enter for a new line"}></textarea><button type="button" title="Insert emoji into your draft" aria-label="Insert emoji" disabled={!isLive||sendBusy||stagingBusy||groupBusy||operationBusy||authBusy||selected.hidden||selected.id==='empty'} onclick={openComposerEmoji}><Smile size={19}/></button><button type="submit" class="send" disabled={!!emailChatDrafts[selectedId]&&!emailChatDrafts[selectedId].ready||sendBusy||stagingBusy||groupBusy||operationBusy||authBusy||reauthRequired||selected.hidden||selected.creationUncertain||(!draft.trim()&&(!selectedFiles.length||selected.id.startsWith('pending:')))||selected.id==='empty'} aria-label="Send message"><Send size={18}/></button></form>
+   {#if !phone}<div class="compose-format-area"><FormattingToolbar text={draft} formatted={formattedDrafts[selectedId]??false} input={composerInput} disabled={sendBusy||stagingBusy||groupBusy||operationBusy||authBusy||selected.hidden||selected.id==='empty'} onText={text=>{draft=text;drafts[selectedId]=text}} onFormat={value=>formattedDrafts[selectedId]=value}/></div>{/if}
+   <form class="composer" class:file-drag-active={fileDragActive} onsubmit={(e)=>{e.preventDefault();send()}}>{#if fileDragActive}<div class="attachment-drop-cue" role="status">Drop to attach · stays local until Send</div>{/if}<button type="button" title="Attach files, drop files here, or paste an image (up to 5 files, 10 MB each)" aria-label="Attach files" disabled={!canStageFiles} onclick={()=>fileInput?.click()}><Paperclip size={19}/></button><textarea rows="1" bind:this={composerInput} use:autosizeComposer={draft} use:continueList={{formatted:!phone&&(formattedDrafts[selectedId]??false),onText:text=>{draft=text;drafts[selectedId]=text}}} onkeydown={composerKeys} value={draft} oninput={(e)=>{draft=e.currentTarget.value;drafts[selectedId]=draft;if(emailChatDrafts[selectedId])emailChatDrafts[selectedId].ready=true}} placeholder={`Message ${selected.name}…`} disabled={sendBusy || stagingBusy || groupBusy || operationBusy || authBusy || selected.hidden || selected.id==='empty'} aria-label="Message" title={phone?"New line; tap Send to send":formattedDrafts[selectedId]?"Enter for a new line; ⌘Enter to send":"Enter to send; Shift+Enter for a new line"}></textarea>{#if !phone}<button type="button" title="Insert emoji into your draft" aria-label="Insert emoji" disabled={!isLive||sendBusy||stagingBusy||groupBusy||operationBusy||authBusy||selected.hidden||selected.id==='empty'} onclick={openComposerEmoji}><Smile size={19}/></button>{/if}<button type="submit" class="send" disabled={!!emailChatDrafts[selectedId]&&!emailChatDrafts[selectedId].ready||sendBusy||stagingBusy||groupBusy||operationBusy||authBusy||reauthRequired||selected.hidden||selected.creationUncertain||(!draft.trim()&&(!selectedFiles.length||selected.id.startsWith('pending:')))||selected.id==='empty'} aria-label="Send message"><Send size={18}/></button></form>
    {/if}
   {:else}<div class="section-placeholder">{#if !sidebarOpen}<button class="small-button left-restore" onclick={()=>sidebarOpen=true}><PanelLeftOpen size={18}/></button>{/if}<LayoutPanelTop size={36}/><h2>{nav.find(n=>n.id===mode)?.label}</h2><p>TAUT owns this workspace. Connecting Microsoft 365 data is the next phase.</p><button class="outline-button" onclick={()=>mode='chats'}>Return to messages</button></div>{/if}
  </main>
- {#if detailsOpen&&mode==='chats'&&sharedEmail?.chatId===selected.id&&sharedEmail.account===ownId}<aside class="details" aria-label="Shared email context"><div class="details-title"><strong>Shared email</strong><button aria-label="Close email context" onclick={()=>sharedEmail=null}><X size={17}/></button></div><div class="detail-section"><h3>{sharedEmail.email.subject}</h3><p>{sharedEmail.email.from}</p><p>{sharedEmail.email.date}</p><small>Shared text snapshot · Images and attachments are not included.</small>{#if hasSourceEmail()}<button onclick={sourceEmail}>Open source email in TAUT</button>{/if}<p class="email-snapshot">{sharedEmail.email.text}</p></div></aside>{:else if detailsOpen&&mode==='chats'&&activeThread}<ChatThread {ownId} chatId={selected.id} formatted={formattedReplies[replyKey]??false} onFormat={value=>formattedReplies[replyKey]=value} replyText={replyDrafts[replyKey]??''} sendError={replyErrors[replyKey]??''} uncertain={replyUncertain[replyKey]??false} disabled={sendBusy||stagingBusy||authBusy||operationBusy||groupBusy||reauthRequired||!!selected.hidden||!threadRoot||!!threadRoot.deleted} onText={(text)=>replyDrafts[replyKey]=text} onSend={sendQuotedReply} onAcknowledge={()=>{replyUncertain[replyKey]=false;replyErrors[replyKey]='';}} onRefresh={()=>loadMessages(selected.id,'manual')} root={threadRoot} replies={threadMessages} loading={quotedLoading} error={quotedError} chatName={selected.name} group={selected.chatType==='group'} onClose={closeReplyThread} onRetry={()=>activeThread&&openReplyThread(activeThread.rootId)} onOpenFile={openAttachment} onViewImage={viewThreadImage} onViewConversation={viewQuotedInConversation}/>{:else if detailsOpen&&mode==='chats'&&selected.id!=='empty'}<aside class="details" aria-label="Conversation details"><div class="details-title"><strong>Conversation</strong><button aria-label="Close details" title="Close details" onclick={()=>detailsOpen=false}><X size={17}/></button></div><div class="profile"><span class="avatar big-avatar">{selected.initials}</span><h3>{selected.name}</h3><span class="status"><span class="live-dot" class:presence-muted={chatPresence(selected).label==='Presence unavailable'} style:color={chatPresence(selected).color} style:background={chatPresence(selected).color}></span>{chatPresence(selected).label}</span></div>{#if isLive && selected.chatType==='group' && !selected.id.startsWith('pending:')}{#key selected.id}<GroupMembers presencePermitted={collaboration.readPresence} chatId={selected.id} {ownId} permitted={groupMemberPermission} disabled={sendBusy||stagingBusy||operationBusy||authBusy||reauthRequired} onBusyChange={busy=>groupBusy=busy} onChanged={()=>{void syncChatList().catch(markSyncError)}} onLeft={leaveGroupLocally}/>{/key}{/if}{#key selected.id}<SharedMedia {ownId} chatId={selected.id} hasOlder={!!historyNext[selected.id]} historyLoading={!!historyBusy[selected.id]} historyError={historyError[selected.id]??''} onOlder={isLive&&!selected.id.startsWith('pending:')?()=>loadMessages(selected.id,'older'):undefined} messages={selected.messages} onFile={openAttachment} onLink={url=>{if(safeMessageLink(url))void openUrl(url).catch(()=>fileOpenError='The link could not be opened.');}} onImage={async(messageId,imageId)=>{const chatId=selected.id;const session=nameSession;const key=mediaKey(chatId,messageId,imageId);if(!imageCache[key])await loadImage(chatId,messageId,imageId);if(session!==nameSession||selected.id!==chatId)return;if(!selected.messages.some(m=>m.id===messageId&&!m.deleted&&m.images?.some(i=>i.id===imageId)))return;if(!imageCache[key])throw new Error('Image unavailable');openImageViewer(imageCache[key]);}}/>{/key}<div class="detail-section"><div class="detail-heading">WORKSPACE</div>{#if isLive && legacyDiagnostics[selected.id]}<p title="Names are returned only where Graph exposes them">{legacyDiagnostics[selected.id]}</p>{/if}<button class="detail-action" onclick={()=>detailsOpen=false}><PanelRightClose size={16}/> Hide details <ChevronRight size={14}/></button></div><div class="details-bottom">{isLive?"MICROSOFT 365 · CONNECTED":"NOT CONNECTED"}</div></aside>{/if}
+ {#if chatDetailsOpen&&mode==='chats'&&sharedEmail?.chatId===selected.id&&sharedEmail.account===ownId}<aside class="details" aria-label="Shared email context"><div class="details-title"><strong>Shared email</strong><button aria-label="Close email context" onclick={()=>{if(phone)closePhoneDetails();else sharedEmail=null;}}><X size={17}/></button></div><div class="detail-section"><h3>{sharedEmail.email.subject}</h3><p>{sharedEmail.email.from}</p><p>{sharedEmail.email.date}</p><small>Shared text snapshot · Images and attachments are not included.</small>{#if hasSourceEmail()}<button onclick={sourceEmail}>Open source email in TAUT</button>{/if}<p class="email-snapshot">{sharedEmail.email.text}</p></div></aside>{:else if chatDetailsOpen&&mode==='chats'&&activeThread}<ChatThread compact={phone} {ownId} chatId={selected.id} formatted={!phone&&(formattedReplies[replyKey]??false)} onFormat={value=>formattedReplies[replyKey]=value} replyText={replyDrafts[replyKey]??''} sendError={replyErrors[replyKey]??''} uncertain={replyUncertain[replyKey]??false} disabled={sendBusy||stagingBusy||authBusy||operationBusy||groupBusy||reauthRequired||!!selected.hidden||!threadRoot||!!threadRoot.deleted} onText={(text)=>replyDrafts[replyKey]=text} onSend={sendQuotedReply} onAcknowledge={()=>{replyUncertain[replyKey]=false;replyErrors[replyKey]='';}} onRefresh={()=>loadMessages(selected.id,'manual')} root={threadRoot} replies={threadMessages} loading={quotedLoading} error={quotedError} chatName={selected.name} group={selected.chatType==='group'} onClose={phone?closePhoneDetails:closeReplyThread} onRetry={()=>activeThread&&openReplyThread(activeThread.rootId)} onOpenFile={openAttachment} onViewImage={viewThreadImage} onViewConversation={viewQuotedInConversation}/>{:else if chatDetailsOpen&&mode==='chats'&&selected.id!=='empty'}<aside class="details" aria-label="Conversation details"><div class="details-title"><strong>Conversation</strong><button aria-label="Close details" title="Close details" onclick={()=>{if(phone)closePhoneDetails();else detailsOpen=false;}}><X size={17}/></button></div><div class="profile"><span class="avatar big-avatar">{selected.initials}</span><h3>{selected.name}</h3><span class="status"><span class="live-dot" class:presence-muted={chatPresence(selected).label==='Presence unavailable'} style:color={chatPresence(selected).color} style:background={chatPresence(selected).color}></span>{chatPresence(selected).label}</span></div>{#if isLive && selected.chatType==='group' && !selected.id.startsWith('pending:')}{#key selected.id}<GroupMembers presencePermitted={collaboration.readPresence} chatId={selected.id} {ownId} permitted={groupMemberPermission} disabled={sendBusy||stagingBusy||operationBusy||authBusy||reauthRequired} onBusyChange={busy=>groupBusy=busy} onChanged={()=>{void syncChatList().catch(markSyncError)}} onLeft={leaveGroupLocally}/>{/key}{/if}{#key selected.id}<SharedMedia {ownId} chatId={selected.id} hasOlder={!!historyNext[selected.id]} historyLoading={!!historyBusy[selected.id]} historyError={historyError[selected.id]??''} onOlder={isLive&&!selected.id.startsWith('pending:')?()=>loadMessages(selected.id,'older'):undefined} messages={selected.messages} onFile={openAttachment} onLink={url=>{if(safeMessageLink(url))void openUrl(url).catch(()=>fileOpenError='The link could not be opened.');}} onImage={async(messageId,imageId)=>{const chatId=selected.id;const session=nameSession;const key=mediaKey(chatId,messageId,imageId);if(!imageCache[key])await loadImage(chatId,messageId,imageId);if(session!==nameSession||selected.id!==chatId)return;if(!selected.messages.some(m=>m.id===messageId&&!m.deleted&&m.images?.some(i=>i.id===imageId)))return;if(!imageCache[key])throw new Error('Image unavailable');openImageViewer(imageCache[key]);}}/>{/key}<div class="detail-section"><div class="detail-heading">WORKSPACE</div>{#if isLive && legacyDiagnostics[selected.id]}<p title="Names are returned only where Graph exposes them">{legacyDiagnostics[selected.id]}</p>{/if}<button class="detail-action" onclick={()=>{if(phone)closePhoneDetails();else detailsOpen=false;}}><PanelRightClose size={16}/> Hide details <ChevronRight size={14}/></button></div><div class="details-bottom">{isLive?"MICROSOFT 365 · CONNECTED":"NOT CONNECTED"}</div></aside>{/if}
 </div>
 {#if reminderOpenError}<div role="alert" class="notification-error">{reminderOpenError}<button type="button" onclick={()=>reminderOpenError=''}>Dismiss</button></div>{/if}
- <footer class="workspace-status" aria-label="Workspace status" class:warning={!!attachmentInputNotice||reauthRequired||!!authError||!!readError||!!persistenceNotice||isLive&&syncStatus==='offline'}>
+ {#if phone}
+ <nav class="phone-tabs" aria-label="Workspace tabs">
+ {#each [{id:'chats',label:'Chats',icon:MessageCircle},{id:'mail',label:'Mail',icon:Mail},{id:'calendar',label:'Calendar',icon:CalendarDays},{id:'people',label:'People',icon:Users}] as item}
+ <button type="button" aria-label={item.label} aria-current={mode===item.id?'page':undefined} onclick={()=>phoneWorkspace(item.id as WorkspaceMode)}><item.icon size={22}/><span>{item.label}</span>{#if item.id==='mail'&&(mailCount??0)>0}<small>{mailCount}</small>{/if}</button>
+ {/each}
+ <button type="button" aria-label="More workspaces" aria-haspopup="dialog" onclick={openPhoneMore}><MoreHorizontal size={22}/><span>More</span></button>
+ </nav>
+ {#if phoneMore}<dialog class="phone-more" bind:this={moreDialog} onclose={()=>phoneMore=false} aria-label="More workspaces"><header><h2>More</h2><button type="button" aria-label="Close more workspaces" onclick={()=>phoneMore=false}><X size={22}/></button></header>{#each nav.filter(item=>['teams','files','desk'].includes(item.id)) as item}<button type="button" onclick={()=>phoneWorkspace(item.id)}><item.icon size={22}/>{item.label}</button>{/each}<button type="button" onclick={()=>{phoneMore=false;settingsOpen=true;}}><Settings size={22}/>Settings</button><button type="button" disabled={!isLive} onclick={()=>{phoneMore=false;profileStatusOpen=true;}}><Users size={22}/>Your status</button></dialog>{/if}
+ {/if}
+ <footer class="workspace-status" aria-label="Workspace status" class:phone-status-important={!!attachmentInputNotice||reauthRequired||!!authError||!!readError||!!persistenceNotice&&!isDemo||isLive&&syncStatus==='offline'} class:warning={!!attachmentInputNotice||reauthRequired||!!authError||!!readError||!!persistenceNotice||isLive&&syncStatus==='offline'}>
  {#if reauthRequired}<div role="status"><span>Microsoft requires a fresh sign-in. Your drafts remain in this session.</span><button type="button" disabled={authBusy||sendBusy||stagingBusy||groupBusy||operationBusy} onclick={signIn}>Reconnect</button></div>
  {:else if authError}<div role="alert"><span>{authError}</span><button type="button" onclick={()=>authError=''} aria-label="Dismiss error">×</button></div>
  {:else if readError}<div role="status"><span>{readError}</span><button type="button" aria-label="Dismiss read status notice" onclick={()=>readError=''}>×</button></div>

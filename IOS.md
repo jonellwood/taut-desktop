@@ -36,3 +36,9 @@ Local browser: `npm run dev:demo` (port 1422). Validation: `npx playwright test 
 Successful demo build: [run 48142335694](https://github.com/jonellwood/taut-desktop/actions/runs/48142335694), source `0855cb3`. [Download TAUT Demo](https://github.com/jonellwood/taut-desktop/actions/runs/48142335694/artifacts/16208250597). Checksum/ZIP verified; metadata identifies `app.taut.demo` / TAUT Demo / iPhoneSimulator. Installed and launched in the user's iPhone 18 Pro / iOS 27.2 simulator; populated screen visually verified. Initial black launch screen cleared after startup. No sign-in required. Full frontend CI was still running at this checkpoint; desktop jobs skipped.
 
 Demo core API routing uses a Vite module alias; native Tauri IPC globals are read-only and remain untouched. Native browser smoke tests emulate that read-only bridge. Default production builds retain the original core API and exclude demo code.
+
+## Phone Chats layout
+
+At viewport widths up to 700 px, Chats opens as a full-width conversation list. Tap a row to open a full-width timeline; Back restores list position and preserves unfinished drafts. Info opens a separate details screen; quoted replies use the same on-demand space. Bottom tabs provide Chats, Mail, Calendar, People and More (Teams, Files, My Desk, Settings, status). Only Chats has been redesigned; other workspace layouts remain follow-up work.
+
+Phone chat and quoted-reply composers send plain text with explicit Send, even if a draft previously used desktop formatting. Enter inserts a newline. File/photo attachment selection remains available; toolbar/code and extra emoji controls are omitted. Received bold, italics and code still render. Desktop panels/formatting and their saved preferences remain intact; keyboard/safe-area fit needs native acceptance. Demo attachment staging uses mocks only.

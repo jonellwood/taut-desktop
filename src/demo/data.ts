@@ -2,7 +2,7 @@ import {MockGraph,me,alex,blair,casey,chat,message} from './mock-graph';
 export type Scenario='populated'|'empty'|'error';
 export function createDemo(scenario:Scenario='populated'){
  const graph=new MockGraph();
- graph.restoredSession=true;graph.allowWrites=true;graph.chatWritePermission=true;graph.groupPermission=true;
+ graph.attachmentPermission=true;graph.restoredSession=true;graph.allowWrites=true;graph.chatWritePermission=true;graph.groupPermission=true;
  graph.collaboration.readPresence=true;graph.collaboration.writePresence=true;
  graph.sessionSaved=false;graph.persistenceNotice='Demo session. No Microsoft account is connected.';
  const now=new Date();
