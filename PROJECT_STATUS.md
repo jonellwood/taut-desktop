@@ -1,6 +1,6 @@
 # Project status
 
-Updated December 8, 2026; validation dates below apply to their respective tasks.
+Updated December 9, 2026; validation dates below apply to their respective tasks.
 
 - Package version: **1.4.4-alpha.6**. Release baseline: `8b226a4`. The scrolling closeout is committed separately; use Git for the latest hash. This does not establish remote publication or installer completion.
 - Profile/avatar presence panel, reusing existing status and duration commands. Implementation and mocked browser validation are complete; live Teams synchronization acceptance remains pending.
@@ -65,3 +65,7 @@ Phone Chats completed and installed: signed source `ab12892`, [iOS run 481486113
 ## December 9 — phone Mail and Calendar
 
 User accepted phone Chats appearance and navigation; native keyboard/attachment-picker acceptance was not separately stated. Extended the same pattern to Mail and Calendar. Mail has a full-width mailbox, conversation overview, individual message, media and composer screens; Back preserves scroll/drafts, Review stays reachable, and hidden readers cannot auto-mark mail read. Phone composition is plain text while signatures/attachments and explicit send review remain. Calendar opens on a full-width agenda, with event details, dates/calendar controls and meeting summary on demand. No Rust/Graph/permission changes. Validation: 20 focused phone checks, eight isolated demo checks and 224 existing Mail/Calendar/meeting/Chats checks passed in Chromium/WebKit; 130 unit tests, frontend builds and UI typecheck passed with existing warnings. Native build/install checkpoint follows in HANDOFF.md.
+
+## December 9 — Mail/Calendar iOS demo installed
+
+Signed implementation `0d9240f` pushed. CI run `48333860168` produced verified simulator artifact `16300955313`; desktop native jobs skipped. Installed in the user's iPhone 18 Pro / iOS 27.2 simulator with local data preserved. Native mailbox, conversation, individual HTML message, agenda and event screens visually verified. Full frontend CI remains running; user touch/keyboard acceptance pending. No release/version change or real Microsoft mutations.
