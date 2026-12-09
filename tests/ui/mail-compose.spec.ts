@@ -31,7 +31,7 @@ test('recipient lookup stages a coworker without sending and drafts stay account
 test('coworker destination follows focused recipient and validation stands out',async({page,graph})=>{
  await signIn(page);await openMail(page);await page.getByRole('button',{name:'New email',exact:true}).click();
  await page.getByRole('combobox',{name:'Cc',exact:true}).focus();await page.getByText('Find a coworker',{exact:true}).click();await expect(page.getByRole('combobox',{name:'Add coworker to'})).toHaveValue('cc');
- await page.getByRole('combobox',{name:'Bcc',exact:true}).focus();await expect(page.getByRole('combobox',{name:'Add coworker to'})).toHaveValue('bcc');
+ await page.keyboard.press('Escape');await page.getByRole('combobox',{name:'Bcc',exact:true}).focus();await page.getByRole('button',{name:'Find a coworker',exact:true}).click();await expect(page.getByRole('combobox',{name:'Add coworker to'})).toHaveValue('bcc');
  await page.getByRole('textbox',{name:'Find email recipient'}).fill('Alex');await page.getByRole('button',{name:'Search people'}).click();await page.getByRole('button',{name:/Alex Example ·/}).click();await expect(page.getByRole('combobox',{name:'Bcc',exact:true})).toHaveValue('alex@example.com');
  await expect(page.getByRole('status')).toContainText('Before sending');expect(graph.writes).toEqual([]);
 });
@@ -164,4 +164,66 @@ test('Outlook signature paste preserves safe tables and separate reply signature
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('taut.mail.signature.v1.11111111-1111-1111-1111-111111111111')!));expect(saved.html).toContain('<table');expect(saved.html).toContain('width="120"');expect(saved.html).not.toContain('onclick');expect(saved.html).not.toContain('<script');await expect(page.frameLocator('iframe[title="Formatted signature preview"]').getByText('Full Signature',{exact:true})).toBeVisible();await page.locator('iframe[title="Formatted signature preview"]').scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('rich-signature.png')});await page.getByRole('button',{name:'Close settings'}).click();
  await openMail(page);await page.getByRole('button',{name:'New email',exact:true}).click();await fill(page);await page.getByRole('button',{name:'Review & send'}).click();await page.getByRole('button',{name:'Send email',exact:true}).click();await expect(page.getByText('0 local drafts',{exact:true})).toBeVisible();expect(graph.calls.filter(c=>c.command==='mail_send_new').at(-1)!.args.draft.content).toContain('<table');
  await page.locator('.mail-row').first().click();await page.getByRole('button',{name:'Reply',exact:true}).click();await page.getByRole('textbox',{name:'Email message'}).fill('A reply');await page.getByRole('button',{name:'Review & send'}).click();await page.getByRole('button',{name:'Send email',exact:true}).click();await expect(page.getByText('0 local drafts',{exact:true})).toBeVisible();const reply=graph.calls.filter(c=>c.command==='mail_send_new').at(-1)!.args.draft.content;expect(reply).toContain('Short sign-off');expect(reply).not.toContain('Full Signature');
+});
+
+test('Mail suggests the same directory coworker as New Chat without opening People',async({page,graph},info)=>{
+ await signIn(page);
+ await page.getByRole('button',{name:'New conversation',exact:true}).click();
+ await page.getByLabel('Find a coworker').fill('Alex');await page.clock.runFor(350);
+ await expect(page.getByRole('option',{name:/Alex Example/})).toBeVisible();
+ await page.getByRole('button',{name:'Cancel',exact:true}).click();
+ await openMail(page);await page.getByRole('button',{name:'New email',exact:true}).click();
+ for(const label of ['To','Cc','Bcc']){
+  const input=page.getByRole('combobox',{name:label,exact:true});await input.fill('Alex');await page.clock.runFor(350);
+  await expect(page.getByRole('listbox',{name:label+' suggestions'})).toBeVisible();
+  if(label==='To')await page.screenshot({path:info.outputPath('desktop-mail-suggestions.png')});
+  await input.press('ArrowDown');await input.press('Enter');await expect(input).toHaveValue('alex@example.com; ');
+ }
+ expect(graph.calls.filter(c=>c.command==='people_page')).toHaveLength(0);expect(graph.writes).toEqual([]);
+});
+
+test('recipient search ignores late results after editing, dismissal and navigation',async({page,graph})=>{
+ const invoke=graph.invoke.bind(graph);let finish!:()=>void;const gate=new Promise<void>(resolve=>finish=resolve);
+ graph.invoke=async(command,args={})=>{const result=await invoke(command,args);if(command==='graph_search_users'&&args.query==='alex')await gate;return result;};
+ await signIn(page);await openMail(page);await page.getByRole('button',{name:'New email',exact:true}).click();
+ const to=page.getByRole('combobox',{name:'To',exact:true});await to.fill('Alex');await page.clock.runFor(350);
+ await expect.poll(()=>graph.calls.filter(c=>c.command==='graph_search_users').length).toBe(1);
+ await to.fill('Blair');await page.clock.runFor(350);await expect(page.getByRole('option',{name:/Blair Example/})).toBeVisible();
+ finish();await expect(page.getByRole('option',{name:/Alex Example/})).toHaveCount(0);
+ await to.press('Escape');await expect(page.getByRole('listbox')).toHaveCount(0);await page.clock.runFor(500);await expect(page.getByRole('listbox')).toHaveCount(0);
+ await to.fill('Alex');await page.getByRole('button',{name:'Save & close'}).click();await page.clock.runFor(500);await expect(page.getByRole('listbox')).toHaveCount(0);expect(graph.writes).toEqual([]);
+});
+
+test('recipient failures and no matches allow manual addresses without moving the composer',async({page,graph})=>{
+ const invoke=graph.invoke.bind(graph);graph.invoke=async(command,args={})=>{const result=await invoke(command,args);if(command==='graph_search_users'&&args.query==='alex')throw Error('Mock directory unavailable');return result;};
+ await signIn(page);await openMail(page);await page.getByRole('button',{name:'New email',exact:true}).click();
+ const to=page.getByRole('combobox',{name:'To',exact:true}),subject=page.getByRole('textbox',{name:'Email subject'});const box=await subject.boundingBox();
+ await to.fill('Alex');await page.clock.runFor(350);await expect(page.getByRole('status').filter({hasText:'Coworker search unavailable'})).toBeVisible();expect(await subject.boundingBox()).toEqual(box);
+ await to.fill('Nobody');await page.clock.runFor(350);await expect(page.getByRole('status').filter({hasText:'No matching coworkers'})).toBeVisible();expect(await subject.boundingBox()).toEqual(box);
+ await to.fill('external@example.test');await subject.fill('Manual recipient');await page.getByRole('textbox',{name:'Email message'}).fill('Hello');await expect(page.getByRole('button',{name:'Review & send'})).toBeEnabled();expect(graph.writes).toEqual([]);
+});
+
+test('coworker modal preserves composer geometry and restores focus on Escape',async({page,graph},info)=>{
+ await signIn(page);await openMail(page);await page.getByRole('button',{name:'New email',exact:true}).click();
+ const button=page.getByRole('button',{name:'Find a coworker',exact:true}),subject=page.getByRole('textbox',{name:'Email subject'});const box=await subject.boundingBox();
+ await button.click();const dialog=page.getByRole('dialog',{name:'Find a coworker'});await expect(dialog).toBeVisible();await expect(dialog.getByRole('textbox',{name:'Find email recipient'})).toBeFocused();
+ await page.screenshot({path:info.outputPath('desktop-coworker-modal.png')});expect(await subject.boundingBox()).toEqual(box);await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);await expect(button).toBeFocused();expect(await subject.boundingBox()).toEqual(box);expect(graph.writes).toEqual([]);
+});
+
+test('remote suggestions replace only the active address fragment and preserve following recipients',async({page,graph})=>{
+ await signIn(page);await openMail(page);await page.getByRole('button',{name:'New email',exact:true}).click();
+ const to=page.getByRole('combobox',{name:'To',exact:true});await to.fill('first@example.test; Alex; last@example.test');
+ await to.evaluate((node:HTMLInputElement)=>node.setSelectionRange(24,24));await to.dispatchEvent('click');await page.clock.runFor(350);
+ await page.getByRole('option',{name:/Alex Example/}).click();await expect(to).toHaveValue('first@example.test; alex@example.com; last@example.test');expect(graph.writes).toEqual([]);
+});
+
+for(const action of ['dismiss','close'])test(`late recipient response is ignored after ${action}`,async({page,graph})=>{
+ const invoke=graph.invoke.bind(graph);let finish!:()=>void;const gate=new Promise<void>(resolve=>finish=resolve);let completed=false;
+ graph.invoke=async(command,args={})=>{const result=await invoke(command,args);if(command==='graph_search_users'){await gate;completed=true;}return result;};
+ await signIn(page);await openMail(page);await page.getByRole('button',{name:'New email',exact:true}).click();
+ const to=page.getByRole('combobox',{name:'To',exact:true});await to.fill('Alex');await page.clock.runFor(350);
+ await expect.poll(()=>graph.calls.filter(c=>c.command==='graph_search_users').length).toBe(1);
+ if(action==='dismiss')await to.press('Escape');else await page.getByRole('button',{name:'Save & close'}).click();
+ finish();await expect.poll(()=>completed).toBe(true);await expect(page.getByRole('listbox')).toHaveCount(0);
+ if(action==='dismiss')await expect(to).toHaveValue('Alex');expect(graph.writes).toEqual([]);
 });
