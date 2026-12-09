@@ -16,7 +16,7 @@ Implement the approved notification plan: reliable native click activation/navig
 
 ## Tests performed / results
 
-152 focused Chromium/WebKit notification, Mail composer, phone workspace, Calendar reminder and card cases passed. 130 Node tests, UI TypeScript and normal/demo frontend builds passed with existing Svelte/chunk warnings. 19 Rust policy tests passed directly from the actual module in an isolated `/tmp/taut-notification-policy` Cargo harness, without Tauri or native desktop compilation. `rustfmt` parsed native integration; full native integration compilation is reserved for the authorized iOS build. Automated checks use mocks and never contact Microsoft 365. All eight isolated demo smoke checks passed. `git diff --check` passed. Build checkpoint pending below.
+152 focused Chromium/WebKit notification, Mail composer, phone workspace, Calendar reminder and card cases passed. 130 Node tests, UI TypeScript and normal/demo frontend builds passed with existing Svelte/chunk warnings. 19 Rust policy tests passed directly from the actual module in an isolated `/tmp/taut-notification-policy` Cargo harness, without Tauri or native desktop compilation. `rustfmt` parsed native integration; full native integration compilation is reserved for the authorized iOS build. Automated checks use mocks and never contact Microsoft 365. All eight isolated demo smoke checks passed. `git diff --check` passed. Signed implementation commit `8295852` and its previously accepted parent `58d4865` were explicitly approved for push and published to `origin/feat/message-deletion`. [CI run 48402400161](https://github.com/jonellwood/taut-desktop/actions/runs/48402400161) is running from `8295852`, with `ios_build=true`, `ios_demo=false`, `desktop_checks=false`. iOS and frontend jobs started; the desktop Rust matrix is confirmed skipped. No installer/release workflow dispatched.
 
 ## Unresolved issues
 
@@ -24,8 +24,8 @@ Native notification delivery/callback/window-focus acceptance still requires ins
 
 ## Exact next steps
 
-Finish demo smoke/policy checks and review Git diff, commit/push only this task's source so CI can build it, dispatch `ci.yml` on `feat/message-deletion` with `ios_build=true`, `ios_demo=false`, `desktop_checks=false`, and record the run URL/results. Do not dispatch macOS/Windows installer workflows or create release tags. Then perform manual native notification acceptance on the next agreed installed build.
+Inspect iOS run `48402400161` to completion, fix any task-related compile errors, then verify the simulator artifact ZIP/checksum and app identity when available. Full remote frontend CI is also pending; do not claim it passed from local checks. Native click/delivery acceptance requires a future agreed installed build. Do not dispatch macOS/Windows native/installer workflows, create release tags or change the version. The source commit is pushed; this documentation checkpoint may remain local without another push.
 
 ## Assumptions requiring confirmation
 
-None for implementation/build dispatch: user approved the proposed unsigned simulator build. Physical-device signing and background push are not included.
+None for this checkpoint: the user explicitly approved implementation, the source push and unsigned simulator build. Physical-device signing and background push are not included.
