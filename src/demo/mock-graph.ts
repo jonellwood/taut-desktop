@@ -95,11 +95,12 @@ export class MockGraph {
   reminderActionError='';
   reminderCards:any[]=[];reminderActions:any[]=[];
   reminderError='';pendingReminderEvent:string|null=null;
-  notificationSettings={enabled:false,showNames:false,error:null as string|null};
+  notificationSettings={mailEnabled:false,enabled:false,showNames:false,error:null as string|null};
   notificationConfigError='';
   notificationTestError='';
   notificationTests=0;
   pendingNotificationChat:string|null=null;
+  pendingNotificationMail:string|null=null;
   restoredSession = false;
   sessionSaved = true;
   persistenceNotice: string|null = null;
@@ -236,11 +237,11 @@ export class MockGraph {
       case 'notification_view': return null;
       case 'notification_configure':
         if(this.notificationConfigError)throw Error(this.notificationConfigError);
-        this.notificationSettings={enabled:args.enabled,showNames:args.showNames,error:null};return this.notificationSettings;
+        this.notificationSettings={mailEnabled:args.mailEnabled,enabled:args.enabled,showNames:args.showNames,error:null};return this.notificationSettings;
       case 'notification_test':
         if(this.notificationTestError)throw Error(this.notificationTestError);
         return ++this.notificationTests;
-      case 'notification_take_open': {const id=this.pendingNotificationChat;this.pendingNotificationChat=null;return id;}
+      case 'notification_take_open': {const mail=this.pendingNotificationMail;const chat=this.pendingNotificationChat;this.pendingNotificationMail=null;this.pendingNotificationChat=null;return mail?{kind:'mail',id:mail}:chat?{kind:'chat',id:chat}:null;}
       case 'restore_session': await this.restoreGate; return {restored:this.restoredSession,saved:this.restoredSession,notice:this.persistenceNotice};
       case 'auth_persistence_status': return {restored:true,saved:this.sessionSaved,notice:this.persistenceNotice};
       case 'sign_in': return null;

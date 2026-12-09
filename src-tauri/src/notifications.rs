@@ -8,19 +8,28 @@ use std::{
     sync::{Arc, Mutex},
     time::{SystemTime, UNIX_EPOCH},
 };
-#[derive(Clone, Copy, Default, Serialize, Deserialize)]
+#[derive(Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
     pub enabled: bool,
     pub show_names: bool,
+    pub mail_enabled: bool,
 }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Status {
     pub enabled: bool,
     pub show_names: bool,
+    pub mail_enabled: bool,
     pub error: Option<String>,
 }
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(tag = "kind", content = "id", rename_all = "camelCase")]
+pub enum Target {
+    Chat(String),
+    Mail(String),
+}
+
 #[derive(Clone)]
 pub struct Notice {
     pub id: i32,
@@ -40,8 +49,13 @@ pub struct Tracker {
     seen: HashSet<(String, String)>,
     order: VecDeque<(String, String)>,
     next_id: i32,
-    tickets: HashMap<i32, String>,
-    pub pending_open: Option<String>,
+    tickets: HashMap<i32, Target>,
+    pub pending_open: Option<Target>,
+    mail_seeded: bool,
+    mail_not_before: i64,
+    mail_head: i64,
+    mail_seen: HashSet<String>,
+    mail_order: VecDeque<String>,
 }
 pub fn now() -> i64 {
     SystemTime::now()
@@ -62,6 +76,23 @@ fn safe_text(value: &str) -> String {
         .take(100)
         .collect()
 }
+/// GET-only metadata reader; the caller binds requests to a single token snapshot.
+pub fn mail_snapshot(
+    own: &str,
+    read: &mut dyn FnMut(&str) -> Result<Value, String>,
+) -> Result<Value, String> {
+    if read("/me?$select=id")?["id"].as_str() != Some(own) {
+        return Err("Email notification account could not be verified.".into());
+    }
+    let value = read("/me/mailFolders/inbox/messages?$select=id,receivedDateTime,isRead,isDraft&$orderby=receivedDateTime%20desc&$top=50")?;
+    if !value["value"]
+        .as_array()
+        .is_some_and(|rows| rows.len() <= 100)
+    {
+        return Err("Invalid email notification snapshot".into());
+    }
+    Ok(value)
+}
 impl Tracker {
     pub fn reset(&mut self) {
         let generation = self.generation.wrapping_add(1);
@@ -69,6 +100,7 @@ impl Tracker {
         self.generation = generation;
         self.session = crate::random_urlsafe();
         self.not_before = now();
+        self.mail_not_before = self.not_before;
     }
     pub fn account(&mut self, id: &str) {
         if self.own.as_deref() != Some(id) {
@@ -83,10 +115,72 @@ impl Tracker {
         self.latest_ids.clear();
         self.seen.clear();
         self.order.clear();
-        self.tickets.clear();
-        self.pending_open = None;
+        self.tickets
+            .retain(|_, target| matches!(target, Target::Mail(_)));
+        if matches!(self.pending_open, Some(Target::Chat(_))) {
+            self.pending_open = None;
+        }
     }
-    pub fn click(&mut self, id: i32) -> Option<String> {
+    pub fn mail_baseline(&mut self) {
+        self.mail_seeded = false;
+        self.mail_not_before = now();
+        self.mail_head = self.mail_not_before;
+        self.mail_seen.clear();
+        self.mail_order.clear();
+    }
+    pub fn observe_mail(&mut self, value: &Value, enabled: bool) -> Vec<Notice> {
+        let Some(rows) = value["value"].as_array().filter(|rows| rows.len() <= 100) else {
+            return vec![];
+        };
+        if self.own.is_none() {
+            return vec![];
+        }
+        let initial = !self.mail_seeded;
+        let after = self.mail_head.max(self.mail_not_before);
+        let mut notices = vec![];
+        for message in rows {
+            let Some(id) = message["id"].as_str().filter(|id| {
+                !id.is_empty() && id.len() <= 1024 && !id.chars().any(char::is_control)
+            }) else {
+                continue;
+            };
+            let Some(received) = timestamp(&message["receivedDateTime"]) else {
+                continue;
+            };
+            self.mail_head = self.mail_head.max(received);
+            if !self.mail_seen.insert(id.to_owned()) {
+                continue;
+            }
+            self.mail_order.push_back(id.to_owned());
+            if self.mail_order.len() > 2048 {
+                if let Some(old) = self.mail_order.pop_front() {
+                    self.mail_seen.remove(&old);
+                }
+            }
+            if initial
+                || !enabled
+                || received < after
+                || message["isRead"].as_bool() != Some(false)
+                || message["isDraft"].as_bool() == Some(true)
+            {
+                continue;
+            }
+            self.next_id = self.next_id.checked_add(1).unwrap_or(1);
+            self.tickets
+                .insert(self.next_id, Target::Mail(id.to_owned()));
+            if self.tickets.len() > 256 {
+                self.tickets
+                    .retain(|id, _| *id > self.next_id.saturating_sub(256));
+            }
+            notices.push(Notice {
+                id: self.next_id,
+                body: "You have a new email.".into(),
+            });
+        }
+        self.mail_seeded = true;
+        notices
+    }
+    pub fn click(&mut self, id: i32) -> Option<Target> {
         let chat = self.tickets.get(&id)?.clone();
         self.pending_open = Some(chat.clone());
         Some(chat)
@@ -186,7 +280,8 @@ impl Tracker {
             } else {
                 "You have a new chat message.".into()
             };
-            self.tickets.insert(self.next_id, chat_id.into());
+            self.tickets
+                .insert(self.next_id, Target::Chat(chat_id.into()));
             if self.tickets.len() > 256 {
                 self.tickets
                     .retain(|id, _| *id > self.next_id.saturating_sub(256));
@@ -204,6 +299,7 @@ pub struct Manager {
     pub settings: Settings,
     pub tracker: Tracker,
     pub error: Option<String>,
+    pub revision: u64,
     path: Option<PathBuf>,
 }
 #[derive(Clone)]
@@ -236,6 +332,7 @@ impl Manager {
         Self {
             settings,
             tracker: Tracker::default(),
+            revision: 0,
             error,
             path,
         }
@@ -244,6 +341,7 @@ impl Manager {
         Status {
             enabled: self.settings.enabled,
             show_names: self.settings.show_names,
+            mail_enabled: self.settings.mail_enabled,
             error: self.error.clone(),
         }
     }
@@ -262,8 +360,14 @@ impl Manager {
         std::fs::write(&temp, bytes)
             .and_then(|_| std::fs::rename(&temp, path))
             .map_err(|_| "Notification preferences cannot be saved")?;
+        if settings != self.settings {
+            self.revision = self.revision.wrapping_add(1);
+        }
         if settings.enabled != self.settings.enabled {
             self.tracker.baseline();
+        }
+        if settings.mail_enabled != self.settings.mail_enabled {
+            self.tracker.mail_baseline();
         }
         self.settings = settings;
         self.error = None;
@@ -284,6 +388,7 @@ mod tests {
         Settings {
             enabled: true,
             show_names: false,
+            mail_enabled: false,
         }
     }
     fn tracker() -> Tracker {
@@ -291,6 +396,87 @@ mod tests {
         tracker.account("me");
         tracker.observe(&snapshot("baseline", BEFORE), enabled(), false);
         tracker
+    }
+    fn email(id: &str, time: &str, read: bool) -> Value {
+        json!({"value":[{"id":id,"receivedDateTime":time,"isRead":read,"subject":"PRIVATE","bodyPreview":"PRIVATE"}]})
+    }
+    #[test]
+    fn mail_baseline_dedup_read_changes_and_clicks() {
+        let mut tracker = tracker();
+        assert!(tracker
+            .observe_mail(&email("history", BEFORE, false), true)
+            .is_empty());
+        let notices = tracker.observe_mail(&email("fresh", NEW, false), true);
+        assert_eq!(notices.len(), 1);
+        assert_eq!(notices[0].body, "You have a new email.");
+        assert_eq!(
+            tracker.click(notices[0].id),
+            Some(Target::Mail("fresh".into()))
+        );
+        assert!(tracker
+            .observe_mail(&email("fresh", NEW, true), true)
+            .is_empty());
+        assert!(tracker
+            .observe_mail(&email("fresh", NEW, false), true)
+            .is_empty());
+        assert!(tracker
+            .observe_mail(&email("old-moved", BEFORE, false), true)
+            .is_empty());
+        assert!(tracker
+            .observe_mail(&email("already-read", "2099-01-01T00:00:01Z", true), true)
+            .is_empty());
+        tracker.reset();
+        assert!(tracker.click(notices[0].id).is_none());
+        assert!(tracker
+            .observe_mail(&email("signed-out", NEW, false), true)
+            .is_empty());
+    }
+    #[test]
+    fn mail_enable_does_not_replay_or_require_message_notifications() {
+        let mut tracker = tracker();
+        tracker.observe_mail(&email("off", NEW, false), false);
+        tracker.mail_baseline();
+        assert!(tracker
+            .observe_mail(&email("off", NEW, false), true)
+            .is_empty());
+        assert_eq!(
+            tracker
+                .observe_mail(&email("on", "2099-01-01T00:00:01Z", false), true)
+                .len(),
+            1
+        );
+        assert!(tracker
+            .observe(&snapshot("chat-off", NEW), Settings::default(), false)
+            .is_empty());
+    }
+    #[test]
+    fn old_preferences_migrate_without_enabling_mail() {
+        let settings: Settings =
+            serde_json::from_value(json!({"enabled":true,"showNames":true})).unwrap();
+        assert!(settings.enabled && settings.show_names && !settings.mail_enabled);
+    }
+    #[test]
+    fn mail_snapshot_is_metadata_only_and_checks_identity_first() {
+        let mut paths = vec![];
+        mail_snapshot("me", &mut |path| {
+            paths.push(path.to_owned());
+            Ok(if path == "/me?$select=id" {
+                json!({"id":"me"})
+            } else {
+                email("new", NEW, false)
+            })
+        })
+        .unwrap();
+        assert_eq!(paths.len(), 2);
+        assert!(paths[1].starts_with("/me/mailFolders/inbox/messages?"));
+        assert!(!paths[1].contains("body") && !paths[1].contains("subject"));
+        let mut count = 0;
+        assert!(mail_snapshot("me", &mut |_| {
+            count += 1;
+            Ok(json!({"id":"other"}))
+        })
+        .is_err());
+        assert_eq!(count, 1);
     }
     #[test]
     fn initial_unread_history_never_notifies() {
@@ -428,6 +614,7 @@ mod tests {
             Settings {
                 enabled: true,
                 show_names: true,
+                mail_enabled: false,
             },
             false,
         );
@@ -443,7 +630,7 @@ mod tests {
             .pop()
             .unwrap();
         let session = tracker.session.clone();
-        assert_eq!(tracker.click(notice.id).as_deref(), Some("chat"));
+        assert_eq!(tracker.click(notice.id), Some(Target::Chat("chat".into())));
         tracker.reset();
         assert!(tracker.own.is_none());
         assert!(tracker.pending_open.is_none());
@@ -479,18 +666,73 @@ mod tests {
             .configure(Settings {
                 enabled: true,
                 show_names: true,
+                mail_enabled: false,
             })
             .unwrap();
         let bytes = std::fs::read_to_string(&path).unwrap();
         assert_eq!(
             serde_json::from_str::<Value>(&bytes).unwrap(),
-            json!({"enabled":true,"showNames":true})
+            json!({"enabled":true,"showNames":true,"mailEnabled":false})
         );
         assert!(Manager::load(Some(path.clone())).settings.enabled);
         std::fs::write(&path, "invalid").unwrap();
         let manager = Manager::load(Some(path));
         assert!(!manager.settings.enabled);
         assert!(manager.error.is_some());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn category_changes_preserve_other_baseline_and_auth_generation() {
+        let dir = std::env::temp_dir().join(format!(
+            "taut-notification-category-{}",
+            crate::random_urlsafe()
+        ));
+        let mut manager = Manager::load(Some(dir.join("preferences.json")));
+        manager.configure(enabled()).unwrap();
+        manager.tracker = tracker();
+        manager
+            .tracker
+            .observe_mail(&email("baseline", BEFORE, false), true);
+        let generation = manager.tracker.generation;
+        let revision = manager.revision;
+        manager
+            .configure(Settings {
+                mail_enabled: true,
+                ..enabled()
+            })
+            .unwrap();
+        assert_eq!(manager.tracker.generation, generation);
+        assert!(manager.revision > revision);
+        assert_eq!(
+            manager
+                .tracker
+                .observe(&snapshot("new", NEW), enabled(), false)
+                .len(),
+            1
+        );
+        manager
+            .tracker
+            .observe_mail(&email("baseline", BEFORE, false), true);
+        let notice = manager
+            .tracker
+            .observe_mail(&email("fresh", NEW, false), true)
+            .pop()
+            .unwrap();
+        manager
+            .configure(Settings {
+                enabled: false,
+                mail_enabled: true,
+                show_names: false,
+            })
+            .unwrap();
+        assert_eq!(
+            manager.tracker.click(notice.id),
+            Some(Target::Mail("fresh".into()))
+        );
+        assert!(manager
+            .tracker
+            .observe_mail(&email("fresh", NEW, false), true)
+            .is_empty());
         std::fs::remove_dir_all(dir).unwrap();
     }
     #[test]

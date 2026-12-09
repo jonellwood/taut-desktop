@@ -23,8 +23,17 @@ export const test = base.extend<{ graph: MockGraph; showRelease:boolean }>({
     await page.addInitScript(({version,showRelease}) => {
       if(window.top!==window)return;
       if(!showRelease)localStorage.setItem('taut-whats-new-seen',version);
+      (window as any).__TAURI_EVENT_PLUGIN_INTERNALS__={unregisterListener:(event:string)=>{delete (window as any).__mockEvents?.[event];}};
       Object.defineProperty(window, '__TAURI_INTERNALS__', {
-        value: { invoke: (command: string, args: Record<string, unknown>) => (window as any).__mockInvoke(command, args) },
+        value: {
+          transformCallback:(callback:Function)=>{const id=Math.floor(Math.random()*1e9);(window as any).__mockCallbacks??={};(window as any).__mockCallbacks[id]=callback;return id;},
+          unregisterCallback:(id:number)=>{delete (window as any).__mockCallbacks?.[id];},
+          invoke: (command: string, args: Record<string, any>) => {
+            if(command==='plugin:event|listen'){(window as any).__mockEvents??={};(window as any).__mockEvents[args.event]=(window as any).__mockCallbacks[args.handler];return Promise.resolve(1);}
+            if(command==='plugin:event|unlisten')return Promise.resolve();
+            return (window as any).__mockInvoke(command,args);
+          }
+        },
       });
     },{version:releaseVersion,showRelease});
     const now = new Date('2026-01-01T00:00:00Z');

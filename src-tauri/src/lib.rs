@@ -46,7 +46,7 @@ use reqwest::blocking::Client;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{io::{Read, Write}, net::TcpListener, sync::Mutex, thread, time::{Duration, Instant}};
-use tauri::{State,Manager};
+use tauri::{State,Manager,Emitter};
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
 use url::Url;
@@ -1010,9 +1010,9 @@ async fn sign_out(state: State<'_, AuthState>, uploads: State<'_, attachments::A
 
 fn notify_snapshot(app:&tauri::AppHandle,state:&notifications::State,value:&Value,generation:u64){
     let focused=app.get_webview_window("main").map(|w|w.is_focused().unwrap_or(false)&&w.is_visible().unwrap_or(false)).unwrap_or(false);
-    let (notices,session)=match state.0.lock(){Ok(mut manager)=>{if manager.tracker.generation!=generation{return;}let settings=manager.settings;let notices=manager.tracker.observe(value,settings,focused);(notices,manager.tracker.session.clone())},Err(_)=>return};
+    let (notices,session,revision)=match state.0.lock(){Ok(mut manager)=>{if manager.tracker.generation!=generation{return;}let settings=manager.settings;let notices=manager.tracker.observe(value,settings,focused);(notices,manager.tracker.session.clone(),manager.revision)},Err(_)=>return};
     for notice in notices{
-        if !state.0.lock().map(|manager|manager.settings.enabled&&manager.tracker.session==session).unwrap_or(false){break;}
+        if !state.0.lock().map(|manager|manager.settings.enabled&&manager.revision==revision&&manager.tracker.generation==generation&&manager.tracker.session==session).unwrap_or(false){break;}
         if app.notification().builder().id(notice.id).title("TAUT").body(&notice.body).extra("tautSession",&session).show().is_err(){
             if let Ok(mut manager)=state.0.lock(){manager.error=Some("A notification could not be requested. Check system notification and Focus settings.".into());}
         }
@@ -1021,11 +1021,11 @@ fn notify_snapshot(app:&tauri::AppHandle,state:&notifications::State,value:&Valu
 #[tauri::command]
 fn notification_settings(state:State<'_,notifications::State>)->Result<notifications::Status,String>{Ok(state.0.lock().map_err(|_|"Notification settings unavailable")?.status())}
 #[tauri::command]
-async fn notification_configure(app:tauri::AppHandle,state:State<'_,notifications::State>,enabled:bool,show_names:bool)->Result<notifications::Status,String>{
+async fn notification_configure(app:tauri::AppHandle,state:State<'_,notifications::State>,enabled:bool,show_names:bool,mail_enabled:bool)->Result<notifications::Status,String>{
     let state=state.inner().clone();
     tauri::async_runtime::spawn_blocking(move ||{
-        if enabled&&app.notification().request_permission().map_err(|_|"Notification permission could not be checked")?!=tauri::plugin::PermissionState::Granted{return Err("Notifications are not available. Check system settings.".into());}
-        state.0.lock().map_err(|_|"Notification settings unavailable")?.configure(notifications::Settings{enabled,show_names})
+        if (enabled||mail_enabled)&&app.notification().request_permission().map_err(|_|"Notification permission could not be checked")?!=tauri::plugin::PermissionState::Granted{return Err("Notifications are not available. Check system settings.".into());}
+        state.0.lock().map_err(|_|"Notification settings unavailable")?.configure(notifications::Settings{enabled,show_names,mail_enabled})
     }).await.map_err(|_|"Notification preferences could not be updated")?
 }
 #[tauri::command]
@@ -1034,13 +1034,14 @@ fn notification_view(state:State<'_,notifications::State>,chat_id:Option<String>
     let mut manager=state.0.lock().map_err(|_|"Notification state unavailable")?;manager.tracker.active_chat=chat_id;manager.tracker.at_latest=at_latest;Ok(())
 }
 #[tauri::command]
-fn notification_take_open(state:State<'_,notifications::State>)->Result<Option<String>,String>{Ok(state.0.lock().map_err(|_|"Notification state unavailable")?.tracker.pending_open.take())}
+fn notification_take_open(state:State<'_,notifications::State>)->Result<Option<notifications::Target>,String>{Ok(state.0.lock().map_err(|_|"Notification state unavailable")?.tracker.pending_open.take())}
 #[tauri::command]
 fn notification_test(app:tauri::AppHandle,state:State<'_,notifications::State>)->Result<u64,String>{
-    if !state.0.lock().map_err(|_|"Notification settings unavailable")?.settings.enabled{return Err("Enable message notifications first".into());}
+    let settings=state.0.lock().map_err(|_|"Notification settings unavailable")?.settings;
+    if !settings.enabled&&!settings.mail_enabled{return Err("Enable message or email notifications first".into());}
     static TEST_SEQUENCE:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(0);
     let sequence=TEST_SEQUENCE.fetch_add(1,std::sync::atomic::Ordering::Relaxed)+1;
-    app.notification().builder().title("TAUT").body(format!("Test notification #{sequence}. New message alerts are enabled in TAUT.")).show().map_err(|_|String::from("Test notification could not be requested"))?;
+    app.notification().builder().title("TAUT").body(format!("Test notification #{sequence}. Notifications are enabled in TAUT.")).show().map_err(|_|String::from("Test notification could not be requested"))?;
     Ok(sequence)
 }
 #[tauri::command]
@@ -1148,6 +1149,29 @@ fn setup_calendar_reminders(app:&mut tauri::App){
  let state=app.state::<reminders::State>().inner().clone();let notifications=app.state::<notifications::State>().inner().clone();let auth=AuthState(app.state::<AuthState>().0.clone());let handle=app.handle().clone();
  std::thread::spawn(move||{let mut next=Instant::now();loop{std::thread::sleep(Duration::from_secs(1));sync_reminder_window(&handle,&state,&notifications);if Instant::now()<next{continue;}next=Instant::now()+Duration::from_secs(30);if let Err(error)=scan_calendar_reminders(&handle,&auth,&notifications,&state){if error.contains("429"){next=Instant::now()+Duration::from_secs(60);}if let Ok(mut m)=state.0.lock(){m.error=Some(error);}}}});
 }
+// Fixed read-only Inbox metadata query, bound to one token and verified identity.
+fn scan_mail_notifications(app:&tauri::AppHandle,auth:&AuthState,state:&notifications::State,generation:u64,own:&str)->Result<(),String>{
+    let revision={let manager=state.0.lock().map_err(|_|"Notification state unavailable")?;if !manager.settings.mail_enabled||manager.tracker.generation!=generation{return Ok(());}manager.revision};
+    if !scope_has(&collaboration_scopes(auth)?,"Mail.Read"){return Err("Email notifications need Mail.Read consent and a fresh sign-in.".into());}
+    let token=get_access_token(auth)?;
+    let client=Client::builder().timeout(Duration::from_secs(30)).redirect(reqwest::redirect::Policy::none()).build().map_err(|_|"Mail notification client unavailable")?;
+    let mut read=|path:&str|->Result<Value,String>{
+        let response=mailbox_transport::read(&client,&format!("https://graph.microsoft.com/v1.0{path}"),&token)?;
+        if response.status().as_u16()!=200{return Err(format!("Email notification monitoring paused (HTTP {}).",response.status().as_u16()));}
+        let mut bytes=vec![];response.take(262145).read_to_end(&mut bytes).map_err(|_|"Email notification response unreadable")?;
+        if bytes.len()>262144{return Err("Email notification response exceeded its limit".into());}
+        serde_json::from_slice(&bytes).map_err(|_|"Invalid email notification response".into())
+    };
+    let value=notifications::mail_snapshot(own,&mut read)?;
+    let (notices,session)={let mut manager=state.0.lock().map_err(|_|"Notification state unavailable")?;
+        if manager.revision!=revision||manager.tracker.generation!=generation||manager.tracker.own.as_deref()!=Some(own)||!manager.settings.mail_enabled{return Ok(());}
+        let notices=manager.tracker.observe_mail(&value,true);(notices,manager.tracker.session.clone())};
+    for notice in notices{
+        if !state.0.lock().map(|m|m.settings.mail_enabled&&m.revision==revision&&m.tracker.generation==generation&&m.tracker.session==session).unwrap_or(false){break;}
+        app.notification().builder().id(notice.id).title("TAUT").body(notice.body).extra("tautSession",&session).show().map_err(|_|"Email notification could not be requested")?;
+    }
+    Ok(())
+}
 fn setup_notifications(app:&mut tauri::App)->Result<(),Box<dyn std::error::Error>>{
     let path=app.path().app_config_dir().ok().map(|p|p.join("notifications.json"));
     let state=notifications::State(std::sync::Arc::new(Mutex::new(notifications::Manager::load(path))));app.manage(state.clone());
@@ -1155,9 +1179,17 @@ fn setup_notifications(app:&mut tauri::App)->Result<(),Box<dyn std::error::Error
     let handle=app.handle().clone();let click_state=state.clone();let click_handle=handle.clone();
     app.notification().on_action(move |action|{
         if action.action_id()!="tap"{return;}
-        let Some(note)=action.notification()else{return;};
-        let opened=click_state.0.lock().ok().and_then(|mut manager|{if note.extra().get("tautSession").and_then(Value::as_str)!=Some(manager.tracker.session.as_str()){return None;}manager.tracker.click(note.id())});
-        if opened.is_some(){if let Some(window)=click_handle.get_webview_window("main"){#[cfg(desktop)] { let _=window.unminimize(); }let _=window.show();let _=window.set_focus();}}
+        let note=action.notification();
+        let opened=note.and_then(|note|click_state.0.lock().ok().and_then(|mut manager|{if note.extra().get("tautSession").and_then(Value::as_str)!=Some(manager.tracker.session.as_str()){return None;}manager.tracker.click(note.id())}));
+        // Activation must work for test banners and stale destinations too.
+        let activate=click_handle.clone();
+        let _=click_handle.run_on_main_thread(move ||{
+            if let Some(window)=activate.get_webview_window("main"){
+                #[cfg(desktop)] { let _=window.unminimize(); }
+                let _=window.show();let _=window.set_focus();
+                if opened.is_some(){let _=window.emit("taut-notification-open",());}
+            }
+        });
     })?;
     let auth=AuthState(app.state::<AuthState>().0.clone());
     std::thread::spawn(move ||{
@@ -1165,10 +1197,18 @@ fn setup_notifications(app:&mut tauri::App)->Result<(),Box<dyn std::error::Error
         loop{
             std::thread::sleep(Duration::from_secs(1));if Instant::now()<next{continue;}
             let focused=handle.get_webview_window("main").map(|w|w.is_visible().unwrap_or(false)&&w.is_focused().unwrap_or(false)).unwrap_or(false);
-            let generation=state.0.lock().ok().and_then(|manager|(manager.settings.enabled&&manager.tracker.own.is_some()).then_some(manager.tracker.generation));
-            if focused||generation.is_none(){continue;}
+            let config=state.0.lock().ok().and_then(|manager|manager.tracker.own.clone().map(|own|(manager.tracker.generation,own,manager.settings)));
             next=Instant::now()+Duration::from_secs(30);
-            match graph_get(&auth,CHAT_LIST_PATH,true){Ok(value)=>notify_snapshot(&handle,&state,&value,generation.unwrap()),Err(error)=>{if error.contains("429"){next=Instant::now()+Duration::from_secs(60);}}}
+            let Some((generation,own,settings))=config else{continue;};
+            if settings.enabled&&!focused {
+                match graph_get(&auth,CHAT_LIST_PATH,true){Ok(value)=>notify_snapshot(&handle,&state,&value,generation),Err(error)=>{if error.contains("429"){next=Instant::now()+Duration::from_secs(60);}}}
+            }
+            if settings.mail_enabled {
+                if let Err(error)=scan_mail_notifications(&handle,&auth,&state,generation,&own){
+                    if error.contains("429"){next=Instant::now()+Duration::from_secs(60);}
+                    if let Ok(mut manager)=state.0.lock(){if manager.tracker.generation==generation{manager.error=Some(error);}}
+                }
+            }
         }
     });
     Ok(())

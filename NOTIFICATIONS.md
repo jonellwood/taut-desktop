@@ -1,23 +1,23 @@
-# Message notifications
+# Notifications
 
-Enable **Settings → Message notifications**. Notifications default off and persist across restarts. Banners contain a generic new-message notice; optionally include conversation names. Message text is never included. No new Microsoft Graph permissions are requested.
+Settings → Notifications has independent **Message notifications** and **Email notifications** switches: either, both, or neither. Both default off. Existing saved message preferences are retained; email notifications remain off until enabled. Calendar reminders retain their separate Calendar setting. OS notification permissions and Focus still control actual banner delivery.
 
-Rust compares read-only chat-list snapshots, about every 30 seconds. Native polling continues while the running app is unfocused or minimized. Startup history establishes a baseline without banners. Own messages, hidden/already-read chats, system events, edits and reactions stay quiet. A focused conversation showing its latest messages also stays quiet. Each incoming message ID alerts at most once per session. The existing latest-50-chat snapshot limits coverage; multiple messages between snapshots can produce a single alert.
+Rust polls read-only Graph metadata roughly every 30 seconds while TAUT runs. Chats compare the latest 50 chat previews; Mail checks the newest 50 Inbox messages, including when TAUT is focused. Startup and enabling establish quiet baselines. No initial unread backlog is announced. Messages exclude own/hidden/read/system/deleted activity, edits and reactions; a focused chat showing its latest messages stays quiet. Emails require a new received ID/time, unread state and no draft flag. Read/unread changes, repeated snapshots and older mail moved into Inbox stay quiet. Polling is bounded: high-volume intervals can exceed snapshot coverage. No new Graph permissions are requested; Mail uses existing Mail.Read consent.
 
-Notification preferences store only two booleans in the application configuration directory. Tokens remain in Rust/Keychain. Notification destinations stay in memory, bound to the signed-in session; sign-out invalidates them. Clicking a supported native notification brings TAUT forward and opens the conversation while preserving drafts. Already delivered macOS notification history is not removed on sign-out.
+Message banners are generic unless conversation names are explicitly enabled. Email banners always stay generic: no subject, sender, preview or body. Preferences store three nonsecret booleans in the application configuration directory (`enabled` remains the message-only compatibility field, plus `mailEnabled` and `showNames`). Tokens stay in Rust/secure storage. Bounded click destinations remain in memory and are invalidated on sign-out/account change. Preference revisions reject stale in-flight deliveries independently of authentication/session generations.
 
-TAUT must remain running and the machine awake; this is polling, not a push service or background daemon. Closing/quitting TAUT stops alerts. macOS Notifications permissions and Focus settings control actual delivery. The desktop plugin reports permission as granted without verifying those OS settings, and dispatch does not acknowledge banner delivery. Development builds may be attributed to **Terminal**; bundled builds use TAUT's app identity. No sound is explicitly requested.
+A native banner tap requests main-window restore/show/focus on the main thread, including test banners and stale destinations. Valid session-bound targets also signal the frontend directly; focus and periodic pending-target consumption provide fallbacks. Chats open their conversation; emails load the specific message through the existing read-only Mail command and open its reader, including the individual-message phone screen. Unavailable content produces a visible error. Navigation waits during tracked chat/Mail operations and preserves saved drafts. Normal opt-in Mail automatic-read behavior still applies once the message is visible.
+
+TAUT must remain running and the machine awake. This is polling, not remote push, a background daemon, or iOS suspended-app delivery. Quitting stops alerts. Development banners may use Terminal's identity; bundled builds use TAUT's identity. Dispatch acknowledges a request, not OS delivery, and no sound is explicitly requested. Already delivered macOS notification history is not removed on sign-out; stale taps can focus the app but cannot open another account's content.
 
 ## Validation
 
-Rust policy tests use synthetic Graph snapshots. Browser tests mock native commands, preferences, failures and click routing. Automated tests do not contact Microsoft 365 or display real OS notifications.
+Rust policy tests inject metadata and read-only request closures; browser tests mock IPC/events and block external requests. They cover preference migration/independence/failures, baseline/dedup/account guards, focused click routing, missing messages, phone routing, late responses after sign-out and draft preservation. No automated test displays real OS banners or contacts Microsoft 365.
 
-Manual macOS checks:
+Manual acceptance remains required on installed native builds:
 
-1. Enable notifications and click **Send test notification**. Each request has a distinct sequence number in its banner and status text so repeated attempts can be distinguished. Check Notifications/Focus settings if no banner appears (including Terminal for development builds).
-2. Leave TAUT running in the background; have a coworker send a message. Expect a generic banner within the next polling interval.
-3. Click it and confirm the correct conversation opens and another conversation's draft survives.
-4. Confirm reactions and existing history remain quiet; test a focused conversation at its latest message versus one scrolled up.
-5. Disable notifications, restart, and confirm they stay off. Verify bundled-app delivery separately from development builds.
-
-Native banner delivery and OS click callbacks require these manual checks; mocked tests cannot verify them.
+1. Try message-only, email-only, both and neither; restart to verify persistence.
+2. Click a test banner with TAUT minimized/backgrounded and already focused; confirm activation.
+3. With TAUT running, receive a new chat and Inbox email. Click each banner; verify destination and retained drafts. Confirm viewed chats, edits/reactions, startup history and read toggles stay quiet.
+4. Sign out or switch accounts before clicking an old banner; confirm focus without stale-account navigation.
+5. Verify bundled-app identity, OS permission/Focus behavior and native click callbacks separately. iOS simulator compilation alone does not verify notification delivery or physical-device/background behavior.

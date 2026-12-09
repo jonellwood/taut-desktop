@@ -4,27 +4,28 @@ Updated December 9, 2026. Current source and Git state are authoritative.
 
 ## Current objective
 
-Close out desktop Mail recipient suggestions. User verified the fix and explicitly accepted the results. No further implementation requested; iOS work is deferred.
+Implement the approved notification plan: reliable native click activation/navigation, independent Message/Email preferences, read-only new Inbox email alerts, and an unsigned iOS simulator build. Never trigger macOS/Windows native builds or installer/release workflows.
 
 ## Changes completed / files modified
 
-- `src/lib/MailRecipient.svelte`: immediate People cache matches, cache reread on focus, 300 ms read-only directory fallback when no cached match exists, overlay search states and stale-response cleanup. Recipient selection edits only the local draft.
-- `src/lib/MailCoworkerPicker.svelte` (new), `src/lib/MailComposer.svelte`: replace expanding coworker lookup with a modal, To/Cc/Bcc destination, bounded results, Close/Escape and focus restoration. Existing review/send/recovery safeguards retained.
-- `tests/ui/mail-compose.spec.ts`: reproduced empty-cache discrepancy, then covered all recipient fields, failures, manual addresses, stale/pending responses, fragment preservation, stable layout and modal focus.
-- `MAIL.md`, `DECISIONS.md`, `PROJECT_STATUS.md`, `HANDOFF.md`: current behavior, architectural decision, validation and user acceptance recorded.
+- `src-tauri/src/notifications.rs`: independent persisted email flag, old-preference migration, typed session-bound chat/mail targets, bounded email baseline/dedup policy, metadata/identity reader, independent preference revision and policy tests.
+- `src-tauri/src/lib.rs`: target-independent main-thread native activation, explicit frontend event, read-only Inbox polling with single-token identity validation, generation/revision guards and error/backoff handling. Existing chat suppression retained.
+- `src/App.svelte`, `src/lib/MailWorkspace.svelte`: independent switches, immediate/pending click routing, message retrieval, busy-operation deferral, visible failures, phone individual-message opening, saved draft preservation and account checks.
+- `src/demo/mock-graph.ts`, `tests/ui/fixtures.ts`, `tests/ui/notifications.spec.ts`: typed mocked destinations, event bridge and focused regression checks.
+- `NOTIFICATIONS.md`, `DECISIONS.md`, `PROJECT_STATUS.md`, `HANDOFF.md`: behavior, constraints and verification.
 
 ## Tests performed / results
 
-Closeout: all 64 mocked desktop Mail composer cases pass in Chromium/WebKit; 130 Node tests and UI TypeScript pass. `git diff --check` passes. Implementation frontend build passed with existing unrelated Svelte/chunk warnings; WebKit suggestion/modal screenshots visually reviewed. User manually verified and accepted the fix. Automated tests never contacted Microsoft 365.
+152 focused Chromium/WebKit notification, Mail composer, phone workspace, Calendar reminder and card cases passed. 130 Node tests, UI TypeScript and normal/demo frontend builds passed with existing Svelte/chunk warnings. 19 Rust policy tests passed directly from the actual module in an isolated `/tmp/taut-notification-policy` Cargo harness, without Tauri or native desktop compilation. `rustfmt` parsed native integration; full native integration compilation is reserved for the authorized iOS build. Automated checks use mocks and never contact Microsoft 365. All eight isolated demo smoke checks passed. `git diff --check` passed. Build checkpoint pending below.
 
 ## Unresolved issues
 
-No outstanding concerns for this task. No Rust/backend/authentication/scope changes. iOS was not tested or built; user deferred it. Existing unrelated build warnings remain. No native builds, workflow dispatches, version changes or pushes.
+Native notification delivery/callback/window-focus acceptance still requires installed-app manual testing. Polling covers the latest 50 chat previews/Inbox messages while running, not remote push or iOS suspended-app notifications. iOS is an unsigned ARM64 simulator artifact, not an iPhone-installable signed app; existing mobile authentication/secure-storage limitations remain in IOS.md. No version change or desktop installer/release dispatch.
 
 ## Exact next steps
 
-Task closed with the commit containing this checkpoint. Await the user's next task; do not push, build installers or resume iOS work without a new request. Previous phone Mail/Calendar installation remains documented in `PROJECT_STATUS.md` and `IOS.md`.
+Finish demo smoke/policy checks and review Git diff, commit/push only this task's source so CI can build it, dispatch `ci.yml` on `feat/message-deletion` with `ios_build=true`, `ios_demo=false`, `desktop_checks=false`, and record the run URL/results. Do not dispatch macOS/Windows installer workflows or create release tags. Then perform manual native notification acceptance on the next agreed installed build.
 
 ## Assumptions requiring confirmation
 
-None for the completed task. User acceptance did not separately identify each desktop platform tested; do not infer independent Windows acceptance.
+None for implementation/build dispatch: user approved the proposed unsigned simulator build. Physical-device signing and background push are not included.
