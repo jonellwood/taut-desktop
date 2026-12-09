@@ -45,4 +45,77 @@
  html.phone-layout .overlay{padding:12px;align-items:center;box-sizing:border-box}
  html.phone-layout .new-chat-dialog{max-height:calc(var(--phone-viewport-height,100dvh) - 24px);width:100%;box-sizing:border-box;overflow:auto}
  html.phone-layout .new-chat-dialog input,html.phone-layout .chat-thread-pane textarea{font-size:16px}
+ /* Mail: mailbox -> conversation -> message; drafts and media are on-demand screens. */
+ .phone .mail-workspace.mail-phone{position:relative;width:100%;min-width:0;overflow:hidden}
+ .phone .mail-phone>.mail-list{display:flex;width:100%;min-width:0;max-width:none;flex:1;border:0;padding:0}
+ .phone .mail-phone:not(.mail-phone-list)>.mail-list{display:none}
+ .phone .mail-phone>.mail-reader{width:100%;min-width:0;flex:1;border:0}
+ .phone .mail-phone-list>.mail-reader,.phone .mail-phone-details>.mail-reader{position:absolute;inset:0;visibility:hidden;pointer-events:none}
+ .phone .mail-list>header{padding:18px 16px 8px}.phone .mail-list h1{font-size:30px}.phone .mail-list h1 small,.phone .mail-list>header .eyebrow,.phone .mail-list>header>button,.phone .mail-list>footer{display:none}
+ .phone .mail-compose-actions,.phone .mail-folders,.phone .mail-search,.phone .mail-read-filters,.phone .mail-list-heading,.phone .folder-hint{margin-left:16px;margin-right:16px}
+ .phone .mail-list button,.phone .mail-reader button,.phone .mail-details button{min-height:44px}
+ .phone .mail-list input,.phone .mail-reader input,.phone .mail-reader textarea,.phone .mail-reader select{font-size:16px}
+ .phone .mail-rows{padding:0 10px 16px;overscroll-behavior:contain}
+ .phone .mail-row{padding:14px 12px}.phone .mail-row strong{font-size:16px}.phone .mail-subject{font-size:15px}.phone .mail-row small{font-size:13px;line-height:1.4}
+ .phone .mail-reader-header{min-height:66px;padding:10px;gap:8px;flex:none;align-items:center}
+ .phone .mail-reader-header>.phone-mail-back,.phone .mail-reader-header>.phone-mail-info{flex:none;width:44px;height:44px;display:grid;place-items:center;padding:6px}
+ .phone .mail-reader-header>div{flex:1;min-width:0}.phone .mail-reader-header .eyebrow{display:none}.phone .mail-reader-header h2{font-size:18px;line-height:1.3;margin:0;overflow-wrap:anywhere}
+ .phone .mail-thread-toolbar{padding:8px 12px;flex-wrap:wrap;gap:8px;font-size:12px}.phone .mail-thread-toolbar button:last-child{display:none}
+ .phone .mail-phone-message .mail-thread-toolbar{display:none}
+ .phone .mail-thread{padding:12px;overscroll-behavior:contain}
+ .phone .mail-thread>.mail-reading-note{display:none}
+ .phone .mail-message.mail-sent,.phone .mail-message.mail-received{margin:0 0 12px;border:1px solid var(--border);border-radius:12px;max-width:100%}
+ .phone .mail-message-heading{padding:14px 12px;gap:10px;flex-direction:row;text-align:left}
+ .phone .mail-message-heading>span:nth-child(2){text-align:left;min-width:0;flex:1}.phone .mail-message-heading strong{font-size:16px}
+ .phone .mail-message-heading .mail-expand{font-size:0;margin:0;flex:none}.phone .mail-message-heading .mail-expand svg{width:18px;height:18px}
+ .phone .phone-mail-preview{padding:0 14px 14px;margin:0;font-size:14px;line-height:1.5;color:var(--text-secondary);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+ .phone .mail-phone-thread .mail-message-content{display:none}
+ .phone .mail-phone-message .mail-message:not(.phone-active-message){display:none}
+ .phone .mail-phone-message .phone-mail-preview{display:none}
+ .phone .mail-message-content{padding:12px;min-width:0}.phone .mail-response-actions{gap:6px;flex-wrap:wrap}.phone .mail-response-actions button{font-size:13px;padding:8px 10px}
+ .phone .mail-attachments,.phone .mail-file{min-width:0}.phone .mail-file{flex-wrap:wrap}.phone .mail-file>span{min-width:0;flex:1 1 160px;overflow-wrap:anywhere}
+ .phone .mail-phone>.mail-details{position:absolute;inset:0;width:100%;max-width:none;z-index:10;border:0;box-sizing:border-box;background:var(--surface-panel)}
+ .phone .mail-details>header{padding:14px}.phone .mail-details .details-scroll{padding:16px}
+ .phone .mail-compose{padding:12px 16px 24px;min-width:0}.phone .mail-compose>header{display:none}.phone .mail-compose textarea{min-height:180px;line-height:1.5;resize:vertical}
+ .phone .mail-compose>footer>.primary{display:none}.phone .phone-mail-review{font-size:14px;padding:8px 12px;flex:none;color:var(--accent)}
+ .phone .mail-compose .lookup,.phone .mail-compose .file-actions,.phone .mail-compose footer{flex-wrap:wrap}.phone .mail-compose .lookup input{min-width:0;width:100%}
+ .phone .mail-compose input,.phone .mail-compose select{max-width:100%}.phone .mail-compose .draft-files li{flex-wrap:wrap}.phone .mail-compose .note{font-size:12px}
+ .phone-mail-connect{padding:12px 16px}.phone-mail-connect p{color:var(--text-secondary)}
+ /* Calendar: full-width agenda; date/source controls and event details are separate. */
+ .phone .calendar-workspace.calendar-phone{position:relative;overflow:hidden;width:100%;min-width:0}
+ .phone .calendar-phone>.date-panel{display:none;width:100%;max-width:none;box-sizing:border-box;min-width:0;overflow:auto;padding:16px;border:0}
+ .phone .calendar-phone.calendar-phone-filters>.date-panel{display:flex;position:absolute;inset:0;z-index:10}
+ .phone .calendar-phone>.agenda{width:100%;min-width:0;flex:1}
+ .phone .calendar-phone-event>.agenda,.phone .calendar-phone-filters>.agenda{position:absolute;inset:0;visibility:hidden;pointer-events:none}
+ .phone .calendar-phone>.agenda>header{padding:16px;gap:12px;align-items:center}
+ .phone .calendar-phone>.agenda>header .eyebrow{display:none}.phone .calendar-phone>.agenda>header h2{font-size:30px;margin:0}
+ .phone .calendar-phone .agenda-tools{gap:8px;flex-wrap:wrap}.phone .calendar-phone .layout-options{display:none}
+ .phone .calendar-phone .navigation{display:flex;gap:6px}.phone .calendar-phone button{min-height:44px}
+ .phone .calendar-phone .agenda-scroll{padding:12px 16px;overscroll-behavior:contain}
+ .phone .calendar-phone .event-days .event{padding:14px;grid-template-columns:1fr;grid-template-areas:'time' 'title' 'place' 'origin' 'status' 'overlap';gap:6px}
+ .phone .calendar-phone .event-days .event-status{text-align:left}.phone .calendar-phone .event-title{font-size:17px}
+ .phone .calendar-phone>.event-details{position:absolute;inset:0;width:100%;max-width:none;z-index:10;border:0;box-sizing:border-box}
+ .phone .calendar-phone>.event-details>header{padding:12px 16px;gap:8px}.phone .calendar-phone>.event-details>header h2{font-size:20px}.phone .calendar-phone>.event-details>header button{flex:none;width:44px}
+ .phone .calendar-phone .detail-scroll{padding:16px}.phone .calendar-phone .detail-scroll p{font-size:16px;line-height:1.5}
+ .phone .calendar-phone .date-panel>h1,.phone .calendar-phone .date-panel>.eyebrow,.phone .calendar-phone .date-panel>.quiet-note{display:none}
+ .phone .phone-calendar-back{display:flex;align-items:center;gap:10px;color:var(--accent);align-self:flex-start}
+ .phone .calendar-phone input,.phone .calendar-phone textarea,.phone .calendar-phone select{font-size:16px;max-width:100%;box-sizing:border-box}
+ .phone .calendar-phone .meeting-composer,.phone .calendar-phone .meeting-editor{width:100%;min-width:0;flex:1}
+ .phone .calendar-phone .meeting-composer>header,.phone .calendar-phone .meeting-editor>header{padding:16px;gap:10px}
+ .phone .calendar-phone .meeting-composer .fields,.phone .calendar-phone .meeting-editor .fields{padding:16px}
+ .phone .calendar-phone .times{display:grid;grid-template-columns:1fr;gap:12px}
+ .phone .calendar-phone-summary>.meeting-composer{position:absolute;inset:0;visibility:hidden;pointer-events:none}
+ .phone .calendar-phone>.meeting-summary{position:absolute;inset:0;width:100%;max-width:none;z-index:10;border:0;box-sizing:border-box}
+ .phone .calendar-phone>.meeting-summary>header{padding:16px}.phone .calendar-phone .summary-scroll{padding:16px}
+
+ .phone .mail-workspace .mail-message.mail-received .mail-message-heading{flex-direction:row}
+ .phone .mail-workspace .mail-message.mail-received .mail-message-heading>span:nth-child(2){text-align:left}
+ .phone .mail-workspace .mail-message.mail-received .mail-expand{margin-left:auto;margin-right:0;flex-direction:row}
+ .phone .mail-reader-header h2,.phone .calendar-phone>.event-details>header h2{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+ .phone .mail-message .mail-body{font-size:16px;line-height:1.6}
+
+ .phone .calendar-phone>.event-details>header>button{order:-1}
+ .phone .calendar-phone>.event-details>header>div{min-width:0;flex:1}
+ .phone .calendar-phone .phone-calendar-range{display:block;font-size:13px;color:var(--text-secondary);margin-top:4px}
+
 }

@@ -46,3 +46,9 @@ Phone chat and quoted-reply composers send plain text with explicit Send, even i
 Phone Chats demo: [run 48148611354](https://github.com/jonellwood/taut-desktop/actions/runs/48148611354), source `ab12892`; [artifact 16208812762](https://github.com/jonellwood/taut-desktop/actions/runs/48148611354/artifacts/16208812762). Verified SHA-256, ZIP and app identity; installed in the user's simulator and visually verified the full-width list/bottom tabs. Keyboard/touch acceptance remains pending.
 
 Simulator update note: the correct new binary initially showed cached old web assets. Terminating only app.taut.demo and moving its `Library/Caches/app.taut.demo/WebKit/NetworkCache` and `CacheStorage` to `/tmp/taut-phone-web-cache-backup` resolved it. Preserve LocalStorage, IndexedDB/My Desk, preferences and all other containers; do not uninstall or clear all app data as a shortcut. No app-wide cache policy change is included.
+
+## Phone Mail and Calendar
+
+Mail follows mailbox → conversation overview → individual message. Back preserves list/conversation position and drafts; media/details and composition are separate screens. The phone composer uses plain body text, retains signatures/attachments and exposes Review at the top before explicit Send confirmation. Automatic read marking uses the existing preference only on a visible individual-message screen; overview, mailbox, media and hidden readers cannot trigger it. Late body responses do not move a conversation after Back, and uncertain sends keep their persisted retry protection.
+
+Calendar starts with an agenda and current date/range caption. Tap an event for full-width details; Back restores the agenda. Dates, calendar sources and meeting summary are separate screens; meeting drafts remain local and invitation creation still requires review. Desktop layouts and Graph permissions are unchanged.

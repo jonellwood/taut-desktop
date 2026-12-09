@@ -12,7 +12,7 @@
  import FormattingToolbar from './FormattingToolbar.svelte';
  import {continueList} from './continue-list';
  import {draftError,recipients,mailContent,mailIsHtml,type MailDraft} from './mail-drafts';
- let {draft,ownId,ownMailAddresses=[],permitted,onChange,onClose,onAccepted,onDiscard}:{draft:MailDraft;ownId:string;ownMailAddresses?:string[];permitted:boolean;onChange:(d:MailDraft)=>boolean;onClose:()=>void;onAccepted:(id:string)=>void;onDiscard:(id:string)=>void}=$props();
+ let {phone=false,onReviewChange=()=>{},onBusyChange=()=>{},draft,ownId,ownMailAddresses=[],permitted,onChange,onClose,onAccepted,onDiscard}:{phone?:boolean;onReviewChange?:(controls:{enabled:boolean;open:()=>void}|null)=>void;onBusyChange?:(busy:boolean)=>void;draft:MailDraft;ownId:string;ownMailAddresses?:string[];permitted:boolean;onChange:(d:MailDraft)=>boolean;onClose:()=>void;onAccepted:(id:string)=>void;onDiscard:(id:string)=>void}=$props();
  let picker=$state<HTMLInputElement>(),imagePicker=$state<HTMLInputElement>(),staging=$state(false),dragging=$state(false),previews=$state<Record<string,string>>({});
  let input=$state<HTMLTextAreaElement>(),busy=$state(false),review=$state(false),error=$state(''),confirmDiscard=$state(false),alive=true;
  let lookup=$state(''),target=$state<'to'|'cc'|'bcc'>('to'),people=$state<{id:string;displayName:string;mail?:string;userPrincipalName?:string}[]>([]),searching=$state(false);let serial=0;
@@ -21,7 +21,7 @@
  const selfWarningKey=()=>`taut.mail.self-warning-muted.v1.${ownId.toLowerCase()}`;
  function selfWarningMuted(){try{return localStorage.getItem(selfWarningKey())==='true';}catch{return false;}}
  function approveSelf(){if(muteSelf){try{localStorage.setItem(selfWarningKey(),'true');}catch{/* The current confirmation still applies if storage is unavailable. */}}confirmSelf=false;void send(true);}
- const invalid=$derived(draftError(draft));
+ const invalid=$derived(draftError(phone?{...draft,formatted:false}:draft));
  const signatureIncluded=$derived(!!draft.signature?.trim());
  function toggleSignature(event:Event){const checkbox=event.currentTarget as HTMLInputElement;const snapshot=checkbox.checked?signatureSnapshot(ownId,draft.action,true):{signature:'',signatureHtml:undefined};const text=snapshot.signature;if(checkbox.checked&&!text.trim()){checkbox.checked=false;review=false;error='No saved signature is available for this account on this device. Add one in Settings → Mail, then include it in this draft.';return;}edit(snapshot);}
  $effect(()=>{const id=draft.id,items=draft.attachments??[];void loadMailFiles(ownId,id,items).then(files=>{if(alive&&draft.id===id)previews=Object.fromEntries(files.filter(f=>inlineImageType(f.contentType)).map(f=>[f.id,`data:${f.contentType};base64,${f.contentBytes}`]));}).catch(e=>{if(alive&&draft.id===id)error=String(e);});});
@@ -41,13 +41,16 @@
 
  function edit(patch:Partial<MailDraft>){review=false;error='';onChange({...draft,...patch,updated:Date.now()});}
  async function find(){const query=lookup.trim();if(query.length<2)return;const n=++serial;searching=true;try{const result=await invoke<{value:typeof people}>('graph_search_users',{query});if(alive&&n===serial)people=result.value??[];}catch{if(alive&&n===serial)error='Coworker search unavailable. You can enter a full email address.';}finally{if(alive&&n===serial)searching=false;}}
+ function askReview(){if(!busy&&!staging&&!draft.uncertain&&!invalid&&permitted)review=true;}
+ $effect(()=>onBusyChange(busy||staging));
+ $effect(()=>onReviewChange({enabled:!busy&&!staging&&!draft.uncertain&&!invalid&&permitted,open:askReview}));
  async function send(selfApproved=false){if(busy||staging||draft.uncertain||invalid||!permitted)return;if(!selfApproved&&!selfWarningMuted()&&recipients(draft.to).some(address=>ownMailAddresses.some(own=>own.toLowerCase()===address.toLowerCase()))){muteSelf=false;confirmSelf=true;return;}busy=true;error='';review=false;const id=draft.id,attemptId=crypto.randomUUID();
   let attachments;try{attachments=await loadMailFiles(ownId,id,draft.attachments??[]);}catch(e){busy=false;error=String(e);return;}if(!alive)return;
   // Persist the uncertain marker before IPC: a crash or navigation must never enable a blind retry.
   if(!onChange({...draft,attemptId,uncertain:true,updated:Date.now()})){busy=false;error='Draft could not be saved. Sending was stopped.';return;}
-  try{const result=await invoke<{status:string;error?:string}>('mail_send_new',{ownId,draft:{to:recipients(draft.to),cc:recipients(draft.cc),bcc:recipients(draft.bcc),subject:draft.subject,content:mailContent(draft),action:draft.action,sourceId:draft.sourceId,contentType:mailIsHtml(draft)?'HTML':'Text',attachments,attemptId}});if(result.status==='accepted'){onAccepted(id);}else if(alive)error=result.error??'Sending was not confirmed. Check Sent in Outlook.';}catch{if(alive)error='Sending was not confirmed. Check Sent in Outlook before trying again.';}finally{if(alive)busy=false;}
+  try{const result=await invoke<{status:string;error?:string}>('mail_send_new',{ownId,draft:{to:recipients(draft.to),cc:recipients(draft.cc),bcc:recipients(draft.bcc),subject:draft.subject,content:mailContent(phone?{...draft,formatted:false}:draft),action:draft.action,sourceId:draft.sourceId,contentType:mailIsHtml(phone?{...draft,formatted:false}:draft)?'HTML':'Text',attachments,attemptId}});if(result.status==='accepted'){onAccepted(id);}else if(alive)error=result.error??'Sending was not confirmed. Check Sent in Outlook.';}catch{if(alive)error='Sending was not confirmed. Check Sent in Outlook before trying again.';}finally{if(alive)busy=false;}
  }
- onDestroy(()=>{alive=false;++serial;});
+ onDestroy(()=>{onReviewChange(null);onBusyChange(false);alive=false;++serial;});
 </script>
 <section class="mail-compose" class:dragging aria-label="New email composer" ondragenter={dragFiles} ondragover={dragFiles} ondragleave={()=>dragging=false} ondrop={dropFiles}>
  <header><div><span class="eyebrow">{draft.action==='replyAll'?'REPLY ALL':draft.action==='reply'?'REPLY':draft.action==='forward'?'FORWARD':'NEW EMAIL'}</span><h2>A little more signal.</h2></div><button disabled={busy} onclick={onClose}>Save & close</button></header>
@@ -59,9 +62,9 @@
  {#each ['to','cc','bcc'] as field}<MailRecipient label={field==='to'?'To':field==='cc'?'Cc':'Bcc'} value={draft[field as 'to'|'cc'|'bcc']} {ownId} onFocus={()=>target=field as 'to'|'cc'|'bcc'} onChange={value=>edit({[field]:value})}/>{/each}
  <details><summary>Find a coworker</summary><div class="lookup"><select aria-label="Add coworker to" bind:value={target}><option value="to">To</option><option value="cc">Cc</option><option value="bcc">Bcc</option></select><input aria-label="Find email recipient" bind:value={lookup} placeholder="Search by name" onkeydown={e=>{if(e.key==='Enter'){e.preventDefault();void find();}}}/><button disabled={searching||lookup.trim().length<2} onclick={find}>Search people</button></div>{#each people as person(person.id)}{@const email=person.mail||person.userPrincipalName}{#if email}<button class="person" onclick={()=>{edit({[target]:[draft[target],email].filter(Boolean).join('; ')});people=[];lookup='';}}>{person.displayName} · {email}</button>{/if}{/each}</details>
  <label>Subject<input aria-label="Email subject" value={draft.subject} maxlength="1000" oninput={e=>edit({subject:e.currentTarget.value})}/></label>
- <FormattingToolbar showSizeWarning={false} text={draft.text} formatted={draft.formatted} {input} onText={text=>edit({text})} onFormat={formatted=>edit({formatted})}/>
+ {#if !phone}<FormattingToolbar showSizeWarning={false} text={draft.text} formatted={draft.formatted} {input} onText={text=>edit({text})} onFormat={formatted=>edit({formatted})}/>{/if}
  {#if draft.referenceFirst&&draft.context}<aside class="reference"><h3>In reference to</h3><p class="note">Included at the top of the email body sent to your recipients.</p><blockquote>{draft.context}</blockquote></aside>{/if}
- <textarea bind:this={input} use:continueList={{formatted:draft.formatted,onText:text=>edit({text})}} aria-label="Email message" value={draft.text} onpaste={pasteImage} oninput={e=>edit({text:e.currentTarget.value})} placeholder="Write your message…" rows="12"></textarea>
+ <textarea bind:this={input} use:continueList={{formatted:!phone&&draft.formatted,onText:text=>edit({text})}} aria-label="Email message" value={draft.text} onpaste={pasteImage} oninput={e=>edit({text:e.currentTarget.value})} placeholder="Write your message…" rows={phone?6:12}></textarea>
  <details class="signature-settings"><summary>Signature</summary>
  <label><input type="checkbox" checked={signatureIncluded} onchange={toggleSignature}/> Include signature in this draft</label>
  {#if signatureIncluded}<div class="signature-preview" aria-label="Signature preview"><SignaturePreview text={draft.signature!} html={draft.signatureHtml}/></div>{/if}

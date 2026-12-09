@@ -10,3 +10,5 @@ Current source is authoritative. See README.md for setup and feature documents f
 - My Desk stores personal notes and copied file bytes locally in IndexedDB, independently of Microsoft sign-in.
 
 Validation: `npm run build`, `npm run check:ui`, Node tests, mocked Playwright Chromium/WebKit tests and Rust checks as appropriate to the changed layer. Installer workflows are manual only.
+
+- Phone-width navigation is local Svelte state, separate from saved desktop panels. Mail preserves its list/conversation and per-message presentation context across drill-down screens and gates automatic read marking to the visible message. Calendar preserves the agenda behind on-demand event/date/source/summary screens. Both reuse existing Rust commands and reviewed mutation flows; demo mode retains its native/network isolation.

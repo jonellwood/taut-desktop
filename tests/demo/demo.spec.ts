@@ -43,3 +43,10 @@ test('phone demo labels remain visible and unknown commands fail without native 
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:info.outputPath('phone-demo.png')});
 });
+test('populated demo Mail and Calendar use full-width phone screens',async({page},info)=>{
+ await page.setViewportSize({width:402,height:874});await page.goto('/');await page.getByRole('button',{name:'Mail',exact:true}).click();await page.locator('.mail-row').first().click();
+ await expect(page.locator('.mail-list')).toBeHidden();await page.screenshot({path:info.outputPath('phone-demo-mail-thread.png')});await page.locator('.mail-message-heading').first().click();await expect(page.frameLocator('iframe[title="Formatted email"]').locator('body')).toContainText('Hello team');
+ await page.screenshot({path:info.outputPath('phone-demo-mail-message.png')});await page.getByRole('button',{name:'Back to email conversation',exact:true}).click();await page.getByRole('button',{name:'Back to Mail',exact:true}).click();await expect(page.locator('.mail-list')).toBeVisible();
+ await page.getByRole('button',{name:'Calendar',exact:true}).click();await expect(page.locator('.date-panel')).toBeHidden();await page.screenshot({path:info.outputPath('phone-demo-calendar-agenda.png')});await page.locator('.event').first().click();await expect(page.locator('.agenda')).toBeHidden();await expect(page.locator('.event-details')).toBeVisible();await page.screenshot({path:info.outputPath('phone-demo-calendar-event.png')});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
