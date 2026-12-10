@@ -118,4 +118,39 @@
  .phone .calendar-phone>.event-details>header>div{min-width:0;flex:1}
  .phone .calendar-phone .phone-calendar-range{display:block;font-size:13px;color:var(--text-secondary);margin-top:4px}
 
+ /* Keep phone workspace controls compact and give content the remaining space. */
+ .phone .people-workspace>header{padding:16px;flex:none}
+ .phone .people-workspace>header .eyebrow,.phone .people-workspace>header p{display:none}
+ .phone .people-workspace>header h1{font-size:30px;margin:0;line-height:1.2}
+ .phone .people-workspace .directory-controls{padding:12px 16px 8px}
+ .phone .people-workspace .directory-controls form>label{margin:0 0 6px;font-size:13px}
+ .phone .people-workspace .search-field{margin:0;width:100%;height:44px;box-sizing:border-box;padding:0 8px}
+ .phone .people-workspace .directory-tools{margin:10px 0 8px;gap:8px}
+ .phone .people-workspace .directory-tools label{font-size:12px}
+ .phone .people-workspace .select-shell{margin-top:4px}
+ .phone .people-workspace .directory-tools select{height:44px;box-sizing:border-box;font-size:16px;padding:8px 32px 8px 10px}
+ .phone .people-workspace .directory-status{font-size:12px;min-height:44px}
+ .phone .people-workspace .directory-status button{min-width:44px;min-height:44px;margin:0}
+ .phone .people-workspace .people-search{max-height:none;height:100%;border:0}
+ .phone .people-workspace .people-list{padding:0 16px 16px}
+ .phone .mail-list>header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px 6px}
+ .phone .mail-list>header h1{margin:0;line-height:1.2}
+ .phone .mail-list>header>.phone-mail-filter-toggle{display:flex;align-items:center;gap:6px;padding:8px 0 8px 8px;font-size:13px;flex:none;color:var(--text-secondary)}
+ .phone .mail-list>header>.phone-mail-filter-toggle.active{color:var(--accent)}
+ .phone .mail-navigation-actions{display:flex;align-items:center;gap:10px;margin:0 16px 4px;flex:none}
+ .phone .mail-navigation-actions .mail-compose-actions{margin:0;padding:0;flex:none}
+ .phone .mail-navigation-actions .mail-compose-actions>span{display:none}
+ .phone .mail-navigation-actions .mail-compose-actions>button{padding:8px 6px;font-size:14px;border:0;background:none;white-space:nowrap}
+ .phone .mail-navigation-actions .mail-folders{margin:0;padding:0 0 0 10px;display:flex;gap:4px;border-left:1px solid var(--border-strong);min-width:0;flex:1}
+ .phone .mail-navigation-actions .mail-folders button{padding:8px;font-size:14px;gap:6px;white-space:nowrap}
+ .phone .mail-filter-panel{margin:0 16px 8px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface-raised);max-height:35dvh;overflow:auto}
+ .phone .mail-filter-panel .folder-hint{margin:0 0 8px;font-size:11px}
+ .phone .mail-filter-panel .mail-search{margin:0;min-height:44px;height:auto;padding:0 8px}
+ .phone .mail-filter-panel .mail-read-filters{margin:8px 0 0;padding:2px}
+ .phone .mail-filter-panel .filter-scope{margin:8px 0}
+ .phone .phone-mail-filter-done{display:block;margin:6px 0 0 auto;padding:6px 12px;color:var(--accent);font-size:13px}
+ .phone .mail-list-heading{margin:0 16px;padding:0;min-height:44px;gap:8px}
+ .phone .mail-list-heading>span{font-size:11px;letter-spacing:0;text-transform:none}
+ .phone .mail-list-heading>button{padding:8px;min-width:44px}
+
 }
